@@ -12030,6 +12030,15 @@
               "oneofIndex": 2,
               "proto3Optional": true,
               "type": "TYPE_STRING"
+            },
+            {
+              "jsonName": "default",
+              "label": "LABEL_OPTIONAL",
+              "name": "default",
+              "number": 5,
+              "oneofIndex": 3,
+              "proto3Optional": true,
+              "type": "TYPE_BOOL"
             }
           ],
           "name": "AudioConfigurationType",
@@ -12042,6 +12051,9 @@
             },
             {
               "name": "_audio_config_dir"
+            },
+            {
+              "name": "_default"
             }
           ]
         },
@@ -12127,6 +12139,15 @@
               "oneofIndex": 1,
               "proto3Optional": true,
               "type": "TYPE_STRING"
+            },
+            {
+              "jsonName": "default",
+              "label": "LABEL_OPTIONAL",
+              "name": "default",
+              "number": 4,
+              "oneofIndex": 2,
+              "proto3Optional": true,
+              "type": "TYPE_BOOL"
             }
           ],
           "name": "CellularConfigurationType",
@@ -12136,6 +12157,9 @@
             },
             {
               "name": "_firmware_variant"
+            },
+            {
+              "name": "_default"
             }
           ]
         },
@@ -12239,6 +12263,15 @@
               "oneofIndex": 2,
               "proto3Optional": true,
               "type": "TYPE_STRING"
+            },
+            {
+              "jsonName": "default",
+              "label": "LABEL_OPTIONAL",
+              "name": "default",
+              "number": 6,
+              "oneofIndex": 3,
+              "proto3Optional": true,
+              "type": "TYPE_BOOL"
             }
           ],
           "name": "FingerprintConfigurationType",
@@ -12251,6 +12284,9 @@
             },
             {
               "name": "_ro_version"
+            },
+            {
+              "name": "_default"
             }
           ]
         },
@@ -12315,6 +12351,15 @@
               "number": 3,
               "type": "TYPE_MESSAGE",
               "typeName": ".chromiumos.config.api.CameraConfigurationType.CameraHWConfig"
+            },
+            {
+              "jsonName": "default",
+              "label": "LABEL_OPTIONAL",
+              "name": "default",
+              "number": 4,
+              "oneofIndex": 1,
+              "proto3Optional": true,
+              "type": "TYPE_BOOL"
             }
           ],
           "name": "CameraConfigurationType",
@@ -12387,6 +12432,16 @@
                   "number": 7,
                   "type": "TYPE_MESSAGE",
                   "typeName": ".chromiumos.config.api.CameraConfigurationType.Resolution"
+                },
+                {
+                  "jsonName": "p4kSupport",
+                  "label": "LABEL_OPTIONAL",
+                  "name": "p4k_support",
+                  "number": 8,
+                  "oneofIndex": 4,
+                  "proto3Optional": true,
+                  "type": "TYPE_ENUM",
+                  "typeName": ".chromiumos.config.api.HalConfiguration.Present"
                 }
               ],
               "name": "CameraHWConfig",
@@ -12402,6 +12457,9 @@
                 },
                 {
                   "name": "_p1080_support"
+                },
+                {
+                  "name": "_p4k_support"
                 }
               ],
               "reservedName": [
@@ -12423,6 +12481,9 @@
           "oneofDecl": [
             {
               "name": "_media_profile_suffix"
+            },
+            {
+              "name": "_default"
             }
           ]
         },
@@ -12443,12 +12504,24 @@
               "oneofIndex": 0,
               "proto3Optional": true,
               "type": "TYPE_STRING"
+            },
+            {
+              "jsonName": "default",
+              "label": "LABEL_OPTIONAL",
+              "name": "default",
+              "number": 3,
+              "oneofIndex": 1,
+              "proto3Optional": true,
+              "type": "TYPE_BOOL"
             }
           ],
           "name": "StorageConfigurationType",
           "oneofDecl": [
             {
               "name": "_storage_type"
+            },
+            {
+              "name": "_default"
             }
           ]
         },
@@ -12488,6 +12561,15 @@
               "oneofIndex": 2,
               "proto3Optional": true,
               "type": "TYPE_STRING"
+            },
+            {
+              "jsonName": "default",
+              "label": "LABEL_OPTIONAL",
+              "name": "default",
+              "number": 5,
+              "oneofIndex": 3,
+              "proto3Optional": true,
+              "type": "TYPE_BOOL"
             }
           ],
           "name": "KeyboardConfigurationType",
@@ -12500,6 +12582,9 @@
             },
             {
               "name": "_kb_backlight_steps"
+            },
+            {
+              "name": "_default"
             }
           ]
         },
@@ -12544,12 +12629,24 @@
               "proto3Optional": true,
               "type": "TYPE_ENUM",
               "typeName": ".chromiumos.config.api.StylusConfigurationType.StylusType"
+            },
+            {
+              "jsonName": "default",
+              "label": "LABEL_OPTIONAL",
+              "name": "default",
+              "number": 3,
+              "oneofIndex": 1,
+              "proto3Optional": true,
+              "type": "TYPE_BOOL"
             }
           ],
           "name": "StylusConfigurationType",
           "oneofDecl": [
             {
               "name": "_stylus_type"
+            },
+            {
+              "name": "_default"
             }
           ]
         },
@@ -12588,6 +12685,15 @@
               "oneofIndex": 2,
               "proto3Optional": true,
               "type": "TYPE_STRING"
+            },
+            {
+              "jsonName": "default",
+              "label": "LABEL_OPTIONAL",
+              "name": "default",
+              "number": 5,
+              "oneofIndex": 3,
+              "proto3Optional": true,
+              "type": "TYPE_BOOL"
             }
           ],
           "name": "FirmwareConfigurationType",
@@ -12600,6 +12706,9 @@
             },
             {
               "name": "_ufsc"
+            },
+            {
+              "name": "_default"
             }
           ]
         },
@@ -12620,12 +12729,24 @@
               "oneofIndex": 0,
               "proto3Optional": true,
               "type": "TYPE_STRING"
+            },
+            {
+              "jsonName": "default",
+              "label": "LABEL_OPTIONAL",
+              "name": "default",
+              "number": 3,
+              "oneofIndex": 1,
+              "proto3Optional": true,
+              "type": "TYPE_BOOL"
             }
           ],
           "name": "TouchscreenConfigurationType",
           "oneofDecl": [
             {
               "name": "_screen_size"
+            },
+            {
+              "name": "_default"
             }
           ]
         },
@@ -12637,9 +12758,23 @@
               "name": "id",
               "number": 1,
               "type": "TYPE_STRING"
+            },
+            {
+              "jsonName": "default",
+              "label": "LABEL_OPTIONAL",
+              "name": "default",
+              "number": 2,
+              "oneofIndex": 0,
+              "proto3Optional": true,
+              "type": "TYPE_BOOL"
             }
           ],
-          "name": "TouchpadConfigurationType"
+          "name": "TouchpadConfigurationType",
+          "oneofDecl": [
+            {
+              "name": "_default"
+            }
+          ]
         },
         {
           "field": [
@@ -12658,12 +12793,24 @@
               "oneofIndex": 0,
               "proto3Optional": true,
               "type": "TYPE_STRING"
+            },
+            {
+              "jsonName": "default",
+              "label": "LABEL_OPTIONAL",
+              "name": "default",
+              "number": 3,
+              "oneofIndex": 1,
+              "proto3Optional": true,
+              "type": "TYPE_BOOL"
             }
           ],
           "name": "VideoConfigurationType",
           "oneofDecl": [
             {
               "name": "_video_codec_suffix"
+            },
+            {
+              "name": "_default"
             }
           ]
         },
@@ -12693,6 +12840,15 @@
               "oneofIndex": 1,
               "proto3Optional": true,
               "type": "TYPE_STRING"
+            },
+            {
+              "jsonName": "default",
+              "label": "LABEL_OPTIONAL",
+              "name": "default",
+              "number": 4,
+              "oneofIndex": 2,
+              "proto3Optional": true,
+              "type": "TYPE_BOOL"
             }
           ],
           "name": "HardwareFeatureConfigurationType",
@@ -12702,6 +12858,9 @@
             },
             {
               "name": "_touchscreen_support"
+            },
+            {
+              "name": "_default"
             }
           ]
         },
@@ -12723,12 +12882,24 @@
               "proto3Optional": true,
               "type": "TYPE_ENUM",
               "typeName": ".chromiumos.config.api.HalConfiguration.Present"
+            },
+            {
+              "jsonName": "default",
+              "label": "LABEL_OPTIONAL",
+              "name": "default",
+              "number": 3,
+              "oneofIndex": 1,
+              "proto3Optional": true,
+              "type": "TYPE_BOOL"
             }
           ],
           "name": "GyroscopeConfigurationType",
           "oneofDecl": [
             {
               "name": "_feature_gyroscope"
+            },
+            {
+              "name": "_default"
             }
           ]
         },
@@ -12750,12 +12921,24 @@
               "proto3Optional": true,
               "type": "TYPE_ENUM",
               "typeName": ".chromiumos.config.api.HalConfiguration.Present"
+            },
+            {
+              "jsonName": "default",
+              "label": "LABEL_OPTIONAL",
+              "name": "default",
+              "number": 3,
+              "oneofIndex": 1,
+              "proto3Optional": true,
+              "type": "TYPE_BOOL"
             }
           ],
           "name": "AccelerometerConfigurationType",
           "oneofDecl": [
             {
               "name": "_feature_accelerometer"
+            },
+            {
+              "name": "_default"
             }
           ]
         },
@@ -12777,12 +12960,24 @@
               "proto3Optional": true,
               "type": "TYPE_ENUM",
               "typeName": ".chromiumos.config.api.HalConfiguration.Present"
+            },
+            {
+              "jsonName": "default",
+              "label": "LABEL_OPTIONAL",
+              "name": "default",
+              "number": 3,
+              "oneofIndex": 1,
+              "proto3Optional": true,
+              "type": "TYPE_BOOL"
             }
           ],
           "name": "LightSensorConfigurationType",
           "oneofDecl": [
             {
               "name": "_feature_lightsensor"
+            },
+            {
+              "name": "_default"
             }
           ]
         },
@@ -12804,12 +12999,24 @@
               "proto3Optional": true,
               "type": "TYPE_ENUM",
               "typeName": ".chromiumos.config.api.HalConfiguration.Present"
+            },
+            {
+              "jsonName": "default",
+              "label": "LABEL_OPTIONAL",
+              "name": "default",
+              "number": 3,
+              "oneofIndex": 1,
+              "proto3Optional": true,
+              "type": "TYPE_BOOL"
             }
           ],
           "name": "MagnetometerConfigurationType",
           "oneofDecl": [
             {
               "name": "_feature_magnetometer"
+            },
+            {
+              "name": "_default"
             }
           ]
         },
@@ -12925,6 +13132,15 @@
               "proto3Optional": true,
               "type": "TYPE_ENUM",
               "typeName": ".chromiumos.config.api.HalConfiguration.Present"
+            },
+            {
+              "jsonName": "default",
+              "label": "LABEL_OPTIONAL",
+              "name": "default",
+              "number": 9,
+              "oneofIndex": 6,
+              "proto3Optional": true,
+              "type": "TYPE_BOOL"
             }
           ],
           "name": "WifiConfigurationType",
@@ -13301,6 +13517,9 @@
             },
             {
               "name": "_feature_rtt"
+            },
+            {
+              "name": "_default"
             }
           ]
         },
@@ -13322,6 +13541,15 @@
               "proto3Optional": true,
               "type": "TYPE_MESSAGE",
               "typeName": ".chromiumos.config.api.ProximityConfigurationType.SemtechProximityConfigurationType"
+            },
+            {
+              "jsonName": "default",
+              "label": "LABEL_OPTIONAL",
+              "name": "default",
+              "number": 3,
+              "oneofIndex": 1,
+              "proto3Optional": true,
+              "type": "TYPE_BOOL"
             }
           ],
           "name": "ProximityConfigurationType",
@@ -13545,6 +13773,9 @@
           "oneofDecl": [
             {
               "name": "_semtech_proximity"
+            },
+            {
+              "name": "_default"
             }
           ]
         },
@@ -21490,6 +21721,13 @@
                   "oneofIndex": 0,
                   "type": "TYPE_MESSAGE",
                   "typeName": ".chromiumos.test.lab.api.PasitHost.Device.SwitchFixtureDetails"
+                },
+                {
+                  "jsonName": "observingCamera",
+                  "label": "LABEL_OPTIONAL",
+                  "name": "observing_camera",
+                  "number": 7,
+                  "type": "TYPE_STRING"
                 }
               ],
               "name": "Device",
@@ -21623,6 +21861,10 @@
             {
               "name": "WIFI_ROUTER_FEATURE_NOT_U6PLUS_ROUTER",
               "number": 13
+            },
+            {
+              "name": "WIFI_ROUTER_FEATURE_U6PLUS_OR_U6LITE",
+              "number": 14
             }
           ]
         },
@@ -22167,6 +22409,10 @@
             {
               "name": "NETWORK_HANSHIN",
               "number": 21
+            },
+            {
+              "name": "NETWORK_ROAMSIM",
+              "number": 22
             }
           ]
         },
@@ -39548,6 +39794,13 @@
               "name": "is_tf_plugin_enabled",
               "number": 8,
               "type": "TYPE_BOOL"
+            },
+            {
+              "jsonName": "isAntsV4Enabled",
+              "label": "LABEL_OPTIONAL",
+              "name": "is_ants_v4_enabled",
+              "number": 9,
+              "type": "TYPE_BOOL"
             }
           ],
           "name": "PublishAntsMetadata"
@@ -41554,6 +41807,69 @@
             }
           ],
           "name": "FastbootRunResponse"
+        },
+        {
+          "field": [
+            {
+              "jsonName": "url",
+              "label": "LABEL_OPTIONAL",
+              "name": "url",
+              "number": 1,
+              "type": "TYPE_STRING"
+            },
+            {
+              "jsonName": "destinationPath",
+              "label": "LABEL_OPTIONAL",
+              "name": "destination_path",
+              "number": 2,
+              "type": "TYPE_STRING"
+            },
+            {
+              "jsonName": "headers",
+              "label": "LABEL_REPEATED",
+              "name": "headers",
+              "number": 3,
+              "type": "TYPE_MESSAGE",
+              "typeName": ".chromiumos.test.api.DownloadFileRequest.HeadersEntry"
+            }
+          ],
+          "name": "DownloadFileRequest",
+          "nestedType": [
+            {
+              "field": [
+                {
+                  "jsonName": "key",
+                  "label": "LABEL_OPTIONAL",
+                  "name": "key",
+                  "number": 1,
+                  "type": "TYPE_STRING"
+                },
+                {
+                  "jsonName": "value",
+                  "label": "LABEL_OPTIONAL",
+                  "name": "value",
+                  "number": 2,
+                  "type": "TYPE_STRING"
+                }
+              ],
+              "name": "HeadersEntry",
+              "options": {
+                "mapEntry": true
+              }
+            }
+          ]
+        },
+        {
+          "field": [
+            {
+              "jsonName": "destinationPath",
+              "label": "LABEL_OPTIONAL",
+              "name": "destination_path",
+              "number": 1,
+              "type": "TYPE_STRING"
+            }
+          ],
+          "name": "DownloadFileResponse"
         }
       ],
       "name": "chromiumos/test/api/tools_service.proto",
@@ -42802,6 +43118,13 @@
               "number": 4,
               "type": "TYPE_MESSAGE",
               "typeName": ".chromiumos.test.lab.api.RaspiosCrosBtpeerImageConfig.OSImage"
+            },
+            {
+              "jsonName": "nextImagePools",
+              "label": "LABEL_REPEATED",
+              "name": "next_image_pools",
+              "number": 5,
+              "type": "TYPE_STRING"
             }
           ],
           "name": "RaspiosCrosBtpeerImageConfig",
@@ -43416,6 +43739,119 @@
               "name": "result"
             }
           ]
+        },
+        {
+          "field": [
+            {
+              "jsonName": "target",
+              "label": "LABEL_OPTIONAL",
+              "name": "target",
+              "number": 1,
+              "type": "TYPE_MESSAGE",
+              "typeName": ".chromiumos.test.lab.api.StableVersionTarget"
+            }
+          ],
+          "name": "GetStableVersionRequest"
+        },
+        {
+          "field": [
+            {
+              "jsonName": "version",
+              "label": "LABEL_OPTIONAL",
+              "name": "version",
+              "number": 1,
+              "type": "TYPE_MESSAGE",
+              "typeName": ".chromiumos.test.lab.api.StableVersion"
+            }
+          ],
+          "name": "GetStableVersionResponse"
+        },
+        {
+          "field": [
+            {
+              "jsonName": "osVersion",
+              "label": "LABEL_OPTIONAL",
+              "name": "os_version",
+              "number": 1,
+              "type": "TYPE_STRING"
+            },
+            {
+              "jsonName": "osImagePath",
+              "label": "LABEL_OPTIONAL",
+              "name": "os_image_path",
+              "number": 2,
+              "type": "TYPE_STRING"
+            },
+            {
+              "jsonName": "firmwareRoVersion",
+              "label": "LABEL_OPTIONAL",
+              "name": "firmware_ro_version",
+              "number": 3,
+              "type": "TYPE_STRING"
+            },
+            {
+              "jsonName": "firmwareRoImagePath",
+              "label": "LABEL_OPTIONAL",
+              "name": "firmware_ro_image_path",
+              "number": 4,
+              "type": "TYPE_STRING"
+            },
+            {
+              "jsonName": "firmwareRwVersion",
+              "label": "LABEL_OPTIONAL",
+              "name": "firmware_rw_version",
+              "number": 5,
+              "type": "TYPE_STRING"
+            },
+            {
+              "jsonName": "firmwareRwImagePath",
+              "label": "LABEL_OPTIONAL",
+              "name": "firmware_rw_image_path",
+              "number": 6,
+              "type": "TYPE_STRING"
+            }
+          ],
+          "name": "StableVersion"
+        },
+        {
+          "field": [
+            {
+              "jsonName": "deviceType",
+              "label": "LABEL_OPTIONAL",
+              "name": "device_type",
+              "number": 1,
+              "type": "TYPE_STRING"
+            },
+            {
+              "jsonName": "deviceName",
+              "label": "LABEL_OPTIONAL",
+              "name": "device_name",
+              "number": 2,
+              "type": "TYPE_STRING"
+            },
+            {
+              "jsonName": "board",
+              "label": "LABEL_OPTIONAL",
+              "name": "board",
+              "number": 3,
+              "type": "TYPE_STRING"
+            },
+            {
+              "jsonName": "model",
+              "label": "LABEL_OPTIONAL",
+              "name": "model",
+              "number": 4,
+              "type": "TYPE_STRING"
+            },
+            {
+              "jsonName": "pools",
+              "label": "LABEL_REPEATED",
+              "name": "pools",
+              "number": 5,
+              "type": "TYPE_STRING"
+            }
+          ],
+          "name": "StableVersionTarget"
         }
       ],
       "name": "chromiumos/test/lab/api/inventory_service.proto",
@@ -43431,6 +43867,11 @@
               "name": "GetDutTopology",
               "outputType": ".chromiumos.test.lab.api.GetDutTopologyResponse",
               "serverStreaming": true
+            },
+            {
+              "inputType": ".chromiumos.test.lab.api.GetStableVersionRequest",
+              "name": "GetStableVersion",
+              "outputType": ".chromiumos.test.lab.api.GetStableVersionResponse"
             }
           ],
           "name": "InventoryService"
@@ -47612,6 +48053,21 @@
             }
           ],
           "name": "StopEventCaptureResponse"
+        },
+        {
+          "field": [
+            {
+              "jsonName": "id",
+              "label": "LABEL_OPTIONAL",
+              "name": "id",
+              "number": 1,
+              "type": "TYPE_STRING"
+            }
+          ],
+          "name": "PowerCycleRequest"
+        },
+        {
+          "name": "PowerCycleResponse"
         }
       ],
       "name": "chromiumos/test/lab/api/passport/video_tester_service.proto",
@@ -47696,6 +48152,11 @@
               "inputType": ".chromiumos.test.lab.api.passport.StopEventCaptureRequest",
               "name": "StopEventCapture",
               "outputType": ".chromiumos.test.lab.api.passport.StopEventCaptureResponse"
+            },
+            {
+              "inputType": ".chromiumos.test.lab.api.passport.PowerCycleRequest",
+              "name": "PowerCycle",
+              "outputType": ".chromiumos.test.lab.api.passport.PowerCycleResponse"
             }
           ],
           "name": "VideoTesterService"
@@ -48304,6 +48765,13 @@
               "number": 17,
               "type": "TYPE_ENUM",
               "typeName": ".chromiumos.test.scheduling.OsType"
+            },
+            {
+              "jsonName": "elevatedPriority",
+              "label": "LABEL_OPTIONAL",
+              "name": "elevated_priority",
+              "number": 19,
+              "type": "TYPE_INT64"
             }
           ],
           "name": "TaskRequestEvent"

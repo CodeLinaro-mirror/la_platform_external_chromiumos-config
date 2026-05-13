@@ -146,6 +146,7 @@ def _gen_encoder_profile(resolution, timelapse):
         (640, 480): 3000000,  # 3 Mbps for 480p
         (1280, 720): 8000000,  # 8 Mbps for 720p
         (1920, 1080): 12000000,  # 12 Mbps for 1080p
+        (3840, 2160): 42000000,  # 42 Mbps for 2160p, ref b/493987913
     }
     width = resolution.width
     height = resolution.height
@@ -189,7 +190,13 @@ def _gen_encoder_profile(resolution, timelapse):
     return elem
 
 
-def _gen_video_encoder_cap(name, min_bit_rate, max_bit_rate):
+def _gen_video_encoder_cap(
+    name,
+    min_bit_rate,
+    max_bit_rate,
+    max_frame_width=1920,
+    max_frame_height=1080,
+):
     return etree.Element(
         "VideoEncoderCap",
         attrib={
@@ -198,9 +205,9 @@ def _gen_video_encoder_cap(name, min_bit_rate, max_bit_rate):
             "minBitRate": str(min_bit_rate),
             "maxBitRate": str(max_bit_rate),
             "minFrameWidth": "320",
-            "maxFrameWidth": "1920",
+            "maxFrameWidth": str(max_frame_width),
             "minFrameHeight": "240",
-            "maxFrameHeight": "1080",
+            "maxFrameHeight": str(max_frame_height),
             "minFrameRate": "15",
             "maxFrameRate": "30",
         },
@@ -319,6 +326,7 @@ def _generate_media_profiles_xml_string(
 
 
 def _generate_media_profiles_from_camera_config(
+    # pylint: disable=too-many-locals
     camera_config: android_component_configs_pb2.CameraConfigurationType,
     dtd_path: Optional[pathlib.Path],
 ) -> Optional[bytes]:
@@ -335,6 +343,7 @@ def _generate_media_profiles_from_camera_config(
     root = etree.Element("MediaSettings")
     camera_id = 0
 
+    has_p4k_cam = False
     # Order by position, front then back.
     position_to_camera = {cam.position: cam for cam in camera_config.cameras}
     for position in [
@@ -381,17 +390,37 @@ def _generate_media_profiles_from_camera_config(
                 resolution_1080p.height = 1080
                 resolutions.append(resolution_1080p)
 
+            if (
+                cam.p4k_support
+                == android_component_configs_pb2.HalConfiguration.PRESENT
+            ):
+                logging.info(
+                    "Camera %s has 2160p support, adding 3840x2160 resolution.",
+                    cam,
+                )
+                resolution_p4k = camera_config_pb2.Resolution()
+                resolution_p4k.width = 3840
+                resolution_p4k.height = 2160
+                resolutions.append(resolution_p4k)
+                has_p4k_cam = True
+
         root.append(_gen_camcorder_profiles(camera_id, resolutions))
         camera_id += 1
 
     if camera_id == 0:
         return None
 
+    (max_bit_rate, max_frame_width, max_frame_height) = (
+        (100000000, 3840, 2160) if has_p4k_cam else (17000000, 1920, 1080)
+    )
+
     root.extend(
         [
             etree.Element("EncoderOutputFileFormat", attrib={"name": "3gp"}),
             etree.Element("EncoderOutputFileFormat", attrib={"name": "mp4"}),
-            _gen_video_encoder_cap("h264", 64000, 17000000),
+            _gen_video_encoder_cap(
+                "h264", 64000, max_bit_rate, max_frame_width, max_frame_height
+            ),
             _gen_video_encoder_cap("h263", 64000, 1000000),
             _gen_video_encoder_cap("m4v", 64000, 2000000),
             _gen_audio_encoder_cap("aac", 758, 288000, 8000, 48000),
@@ -1429,6 +1458,13 @@ def _add_camera_features(
     if has_level_full_camera:
         _add_feature_element(
             permissions_elem, "android.hardware.camera.level.full"
+        )
+        _add_feature_element(
+            permissions_elem, "android.hardware.camera.capability.manual_sensor"
+        )
+        _add_feature_element(
+            permissions_elem,
+            "android.hardware.camera.capability.manual_post_processing",
         )
 
 

@@ -8,13 +8,13 @@ third_party {
   license_type: NOTICE
   last_upgrade_date {
     year: 2026
-    month: 3
-    day: 11
+    month: 5
+    day: 13
   }
   identifier {
     type: "Git"
     value: "https://chromium.googlesource.com/chromiumos/config/"
-    version: "077732c591419c23bdf8dddd89a76c07a5f5eb5d"
+    version: "5240855674efae76ae1e32177b4128c1f975573a"
     primary_source: true
   }
 }
