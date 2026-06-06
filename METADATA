@@ -7,14 +7,14 @@ description: "ChromeOS GRPC proto files for ChromeOS Infra and test services."
 third_party {
   license_type: NOTICE
   last_upgrade_date {
-    year: 2025
-    month: 7
-    day: 16
+    year: 2026
+    month: 5
+    day: 13
   }
   identifier {
     type: "Git"
     value: "https://chromium.googlesource.com/chromiumos/config/"
-    version: "13ff4516af5ff22b43868513468429b7607fa4af"
+    version: "5240855674efae76ae1e32177b4128c1f975573a"
     primary_source: true
   }
 }

@@ -16,6 +16,10 @@ jobs=0
 
 extension-pkg-whitelist=lxml
 
+source-roots=
+    payload_utils,
+    .
+
 [BASIC]
 
 good-names=
@@ -35,3 +39,4 @@ disable=
     consider-using-f-string,
     duplicate-code,
     possibly-used-before-assignment,
+    too-many-lines,

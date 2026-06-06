@@ -27,9 +27,12 @@ and feature XML files.
 import argparse
 import logging
 import pathlib
+import struct
 import sys
 from typing import Optional
 
+from cros_to_android_subcommands import generate_component_xmls
+from cros_to_android_subcommands import generate_feature_xml
 from google.protobuf import json_format  # pylint: disable=import-error
 from lxml import etree  # pylint: disable=import-error
 
@@ -37,8 +40,11 @@ from lxml import etree  # pylint: disable=import-error
 # TODO(b/402027869): Figure out a better way to distribute this proto with the
 # script.
 try:
+    from chromiumos.config.api import android_component_configs_pb2
+    from chromiumos.config.api import component_pb2
     from chromiumos.config.api import design_config_id_pb2
     from chromiumos.config.api import design_pb2
+    from chromiumos.config.api import proximity_config_pb2
     from chromiumos.config.api import topology_pb2
     from chromiumos.config.api.software import camera_config_pb2
     from chromiumos.config.api.software import software_config_pb2
@@ -112,6 +118,120 @@ def _load_config_bundle(
     return bundle
 
 
+def _gen_camcorder_profiles(camera_id, resolutions):
+    elem = etree.Element(
+        "CamcorderProfiles", attrib={"cameraId": str(camera_id)}
+    )
+    for resolution in resolutions:
+        elem.extend(
+            [
+                _gen_encoder_profile(resolution, False),
+                _gen_encoder_profile(resolution, True),
+            ]
+        )
+    elem.extend(
+        [
+            etree.Element("ImageEncoding", attrib={"quality": "90"}),
+            etree.Element("ImageEncoding", attrib={"quality": "80"}),
+            etree.Element("ImageEncoding", attrib={"quality": "70"}),
+            etree.Element("ImageDecoding", attrib={"memCap": "20000000"}),
+        ]
+    )
+    return elem
+
+
+def _gen_encoder_profile(resolution, timelapse):
+    # Default bitrates based on resolution
+    default_bitrates = {
+        (640, 480): 3000000,  # 3 Mbps for 480p
+        (1280, 720): 8000000,  # 8 Mbps for 720p
+        (1920, 1080): 12000000,  # 12 Mbps for 1080p
+        (3840, 2160): 42000000,  # 42 Mbps for 2160p, ref b/493987913
+    }
+    width = resolution.width
+    height = resolution.height
+    bitrate = (
+        resolution.bitrate
+        if resolution.bitrate
+        else default_bitrates.get((width, height), 8000000)
+    )
+
+    elem = etree.Element(
+        "EncoderProfile",
+        attrib={
+            "quality": ("timelapse" if timelapse else "") + str(height) + "p",
+            "fileFormat": "mp4",
+            "duration": "60",
+        },
+    )
+    elem.append(
+        etree.Element(
+            "Video",
+            attrib={
+                "codec": "h264",
+                "bitRate": str(bitrate),
+                "width": str(width),
+                "height": str(height),
+                "frameRate": "30",
+            },
+        )
+    )
+    elem.append(
+        etree.Element(
+            "Audio",
+            attrib={
+                "codec": "aac",
+                "bitRate": "96000",
+                "sampleRate": "44100",
+                "channels": "1",
+            },
+        )
+    )
+    return elem
+
+
+def _gen_video_encoder_cap(
+    name,
+    min_bit_rate,
+    max_bit_rate,
+    max_frame_width=1920,
+    max_frame_height=1080,
+):
+    return etree.Element(
+        "VideoEncoderCap",
+        attrib={
+            "name": name,
+            "enabled": "true",
+            "minBitRate": str(min_bit_rate),
+            "maxBitRate": str(max_bit_rate),
+            "minFrameWidth": "320",
+            "maxFrameWidth": str(max_frame_width),
+            "minFrameHeight": "240",
+            "maxFrameHeight": str(max_frame_height),
+            "minFrameRate": "15",
+            "maxFrameRate": "30",
+        },
+    )
+
+
+def _gen_audio_encoder_cap(
+    name, min_bit_rate, max_bit_rate, min_sample_rate, max_sample_rate
+):
+    return etree.Element(
+        "AudioEncoderCap",
+        attrib={
+            "name": name,
+            "enabled": "true",
+            "minBitRate": str(min_bit_rate),
+            "maxBitRate": str(max_bit_rate),
+            "minSampleRate": str(min_sample_rate),
+            "maxSampleRate": str(max_sample_rate),
+            "minChannels": "1",
+            "maxChannels": "1",
+        },
+    )
+
+
 def _generate_media_profiles_xml_string(
     hw_features: topology_pb2.HardwareFeatures,
     sw_config: software_config_pb2.SoftwareConfig,
@@ -132,113 +252,6 @@ def _generate_media_profiles_xml_string(
         Bytes of the media_profiles.xml content, or None if generation is
         disabled or no camera devices are present.
     """
-    # pylint: disable=too-many-locals
-
-    def _gen_camcorder_profiles(camera_id, resolutions):
-        elem = etree.Element(
-            "CamcorderProfiles", attrib={"cameraId": str(camera_id)}
-        )
-        for resolution in resolutions:
-            elem.extend(
-                [
-                    _gen_encoder_profile(resolution, False),
-                    _gen_encoder_profile(resolution, True),
-                ]
-            )
-        elem.extend(
-            [
-                etree.Element("ImageEncoding", attrib={"quality": "90"}),
-                etree.Element("ImageEncoding", attrib={"quality": "80"}),
-                etree.Element("ImageEncoding", attrib={"quality": "70"}),
-                etree.Element("ImageDecoding", attrib={"memCap": "20000000"}),
-            ]
-        )
-        return elem
-
-    def _gen_encoder_profile(resolution, timelapse):
-        # Default bitrates based on resolution
-        default_bitrates = {
-            (640, 480): 3000000,  # 3 Mbps for 480p
-            (1280, 720): 8000000,  # 8 Mbps for 720p
-            (1920, 1080): 12000000,  # 12 Mbps for 1080p
-        }
-        width = resolution.width
-        height = resolution.height
-        bitrate = (
-            resolution.bitrate
-            if resolution.bitrate
-            else default_bitrates.get((width, height), 8000000)
-        )
-
-        elem = etree.Element(
-            "EncoderProfile",
-            attrib={
-                "quality": ("timelapse" if timelapse else "")
-                + str(height)
-                + "p",
-                "fileFormat": "mp4",
-                "duration": "60",
-            },
-        )
-        elem.append(
-            etree.Element(
-                "Video",
-                attrib={
-                    "codec": "h264",
-                    "bitRate": str(bitrate),
-                    "width": str(width),
-                    "height": str(height),
-                    "frameRate": "30",
-                },
-            )
-        )
-        elem.append(
-            etree.Element(
-                "Audio",
-                attrib={
-                    "codec": "aac",
-                    "bitRate": "96000",
-                    "sampleRate": "44100",
-                    "channels": "1",
-                },
-            )
-        )
-        return elem
-
-    def _gen_video_encoder_cap(name, min_bit_rate, max_bit_rate):
-        return etree.Element(
-            "VideoEncoderCap",
-            attrib={
-                "name": name,
-                "enabled": "true",
-                "minBitRate": str(min_bit_rate),
-                "maxBitRate": str(max_bit_rate),
-                "minFrameWidth": "320",
-                "maxFrameWidth": "1920",
-                "minFrameHeight": "240",
-                "maxFrameHeight": "1080",
-                "minFrameRate": "15",
-                "maxFrameRate": "30",
-            },
-        )
-
-    def _gen_audio_encoder_cap(
-        name, min_bit_rate, max_bit_rate, min_sample_rate, max_sample_rate
-    ):
-        return etree.Element(
-            "AudioEncoderCap",
-            attrib={
-                "name": name,
-                "enabled": "true",
-                "minBitRate": str(min_bit_rate),
-                "maxBitRate": str(max_bit_rate),
-                "minSampleRate": str(min_sample_rate),
-                "maxSampleRate": str(max_sample_rate),
-                "minChannels": "1",
-                "maxChannels": "1",
-            },
-        )
-
     camera_config = sw_config.camera_config
     if not camera_config.generate_media_profiles:
         return None
@@ -312,10 +325,182 @@ def _generate_media_profiles_xml_string(
     return xml_content
 
 
+def _generate_media_profiles_from_camera_config(
+    # pylint: disable=too-many-locals
+    camera_config: android_component_configs_pb2.CameraConfigurationType,
+    dtd_path: Optional[pathlib.Path],
+) -> Optional[bytes]:
+    """Generates media profiles XML from a CameraConfigurationType.
+
+    Args:
+        camera_config: The CameraConfigurationType protobuf object.
+        dtd_path: Path to the media_profiles.dtd file for validation.
+
+    Returns:
+        Bytes of the media_profiles.xml content, or None if generation is
+        unable to proceed (e.g. no cameras).
+    """
+    root = etree.Element("MediaSettings")
+    camera_id = 0
+
+    has_p4k_cam = False
+    # Order by position, front then back.
+    position_to_camera = {cam.position: cam for cam in camera_config.cameras}
+    for position in [
+        android_component_configs_pb2.CameraConfigurationType.FACING_FRONT,
+        android_component_configs_pb2.CameraConfigurationType.FACING_BACK,
+    ]:
+        cam = position_to_camera.get(position)
+        if not cam:
+            continue
+
+        if cam.resolutions:
+            resolutions = []
+            for res in cam.resolutions:
+                if not (res.resolutionx and res.resolutiony):
+                    raise ValueError(
+                        f"Camera {cam} has invalid resolution in 'resolutions' "
+                        "list. Both resolutionx and resolutiony must be set."
+                    )
+                resolution = camera_config_pb2.Resolution()
+                resolution.width = res.resolutionx
+                resolution.height = res.resolutiony
+                resolutions.append(resolution)
+        else:
+            logging.info(
+                "Camera %s has no resolutions in 'resolutions' list. "
+                "Defaulting to 1280x720.",
+                cam,
+            )
+            resolution = camera_config_pb2.Resolution()
+            resolution.width = 1280
+            resolution.height = 720
+            resolutions = [resolution]
+
+            if (
+                cam.p1080_support
+                == android_component_configs_pb2.HalConfiguration.PRESENT
+            ):
+                logging.info(
+                    "Camera %s has 1080p support, adding 1920x1080 resolution.",
+                    cam,
+                )
+                resolution_1080p = camera_config_pb2.Resolution()
+                resolution_1080p.width = 1920
+                resolution_1080p.height = 1080
+                resolutions.append(resolution_1080p)
+
+            if (
+                cam.p4k_support
+                == android_component_configs_pb2.HalConfiguration.PRESENT
+            ):
+                logging.info(
+                    "Camera %s has 2160p support, adding 3840x2160 resolution.",
+                    cam,
+                )
+                resolution_p4k = camera_config_pb2.Resolution()
+                resolution_p4k.width = 3840
+                resolution_p4k.height = 2160
+                resolutions.append(resolution_p4k)
+                has_p4k_cam = True
+
+        root.append(_gen_camcorder_profiles(camera_id, resolutions))
+        camera_id += 1
+
+    if camera_id == 0:
+        return None
+
+    (max_bit_rate, max_frame_width, max_frame_height) = (
+        (100000000, 3840, 2160) if has_p4k_cam else (17000000, 1920, 1080)
+    )
+
+    root.extend(
+        [
+            etree.Element("EncoderOutputFileFormat", attrib={"name": "3gp"}),
+            etree.Element("EncoderOutputFileFormat", attrib={"name": "mp4"}),
+            _gen_video_encoder_cap(
+                "h264", 64000, max_bit_rate, max_frame_width, max_frame_height
+            ),
+            _gen_video_encoder_cap("h263", 64000, 1000000),
+            _gen_video_encoder_cap("m4v", 64000, 2000000),
+            _gen_audio_encoder_cap("aac", 758, 288000, 8000, 48000),
+            _gen_audio_encoder_cap("heaac", 8000, 64000, 16000, 48000),
+            _gen_audio_encoder_cap("aaceld", 16000, 192000, 16000, 48000),
+            _gen_audio_encoder_cap("amrwb", 6600, 23050, 16000, 16000),
+            _gen_audio_encoder_cap("amrnb", 5525, 12200, 8000, 8000),
+            etree.Element(
+                "VideoDecoderCap", attrib={"name": "wmv", "enabled": "false"}
+            ),
+            etree.Element(
+                "AudioDecoderCap", attrib={"name": "wma", "enabled": "false"}
+            ),
+        ]
+    )
+
+    xml_content = etree.tostring(root, pretty_print=True)
+
+    # Validate against DTD if dtd_path is provided
+    if dtd_path:
+        dtd = etree.DTD(str(dtd_path))
+        if not dtd.validate(root):
+            raise etree.DTDValidateError(
+                f"Invalid media_profiles.xml generated:\n{dtd.error_log}"
+            )
+        logging.info("Media profile XML DTD validation successful.")
+    else:
+        logging.info("DTD schema not provided, skipping validation.")
+
+    return xml_content
+
+
+def _generate_media_profiles_from_hal_config(
+    hal_config: android_component_configs_pb2.HalConfiguration,
+    output_dir: pathlib.Path,
+    dtd_path: Optional[pathlib.Path],
+) -> None:
+    """Generates media profiles from HalConfiguration.
+
+    Args:
+        hal_config: The HalConfiguration protobuf object.
+        output_dir: The directory to write the XML files to.
+        dtd_path: Path to the media_profiles.dtd file for validation.
+    """
+    logging.info(
+        "Generating Android media profile XML files from HAL config..."
+    )
+    output_dir.mkdir(parents=True, exist_ok=True)
+
+    for camera_config in hal_config.camera_list:
+        xml_content = _generate_media_profiles_from_camera_config(
+            camera_config, dtd_path
+        )
+        if not xml_content:
+            logging.info(
+                "Skipping media profile for camera config %s",
+                camera_config.id,
+            )
+            continue
+
+        output_file = output_dir / f"media_profiles_{camera_config.id}.xml"
+        with open(output_file, "wb") as f:
+            f.write(xml_content)
+        logging.info(
+            "Wrote media profile XML to %s",
+            output_file,
+        )
+
+
 def run_generate_media_profiles(opts: argparse.Namespace) -> None:
     """Handles the 'generate-media-profiles' sub-command logic."""
     logging.info("Running generate-media-profiles command...")
     config_bundle = _load_config_bundle(opts.jsonproto_file)
+
+    if opts.from_hal_config:
+        _generate_media_profiles_from_hal_config(
+            config_bundle.android_hal_config, opts.output_dir, opts.dtd_schema
+        )
+        return
+
     for design in config_bundle.design_list:
         for design_config in design.configs:
             model, sku = design_config.id.value.split(":")
@@ -417,13 +602,8 @@ def _add_fingerprint_entry(
     if not fp_features.present:
         return
 
-    if not fp_features.board:
-        logging.warning(
-            "Fingerprint config missing mandatory 'board' field for "
-            "Design.Config '%s'. Skipping FingerprintConfiguration.",
-            design_config.id.value,
-        )
-        return
+    # TODO (b/453601065) add back fp_features.board checking when 'board'
+    # value for USB FPMCU is ready
 
     location_enum_str = topology_pb2.HardwareFeatures.Fingerprint.Location.Name(
         fp_features.location
@@ -451,7 +631,8 @@ def _add_fingerprint_entry(
     )
 
     fp_config_elem = etree.SubElement(hal_config, "FingerprintConfiguration")
-    etree.SubElement(fp_config_elem, "board").text = fp_features.board
+    if fp_features.board:
+        etree.SubElement(fp_config_elem, "board").text = fp_features.board
     etree.SubElement(fp_config_elem, "fingerprint-sensor-type").text = (
         sensor_type_xsd_str
     )
@@ -460,6 +641,31 @@ def _add_fingerprint_entry(
             fp_features.ro_version
         )
     etree.SubElement(fp_config_elem, "sensor-location").text = location_enum_str
+
+
+def _get_ufsc_hex_value(
+    sw_config: software_config_pb2.SoftwareConfig,
+) -> Optional[str]:
+    """Packs the Unified Firmware Signing Configuration into a hex string.
+
+    The value is a list of up to 4 dwords, which are padded with zeros,
+    packed as little-endian unsigned integers, and concatenated into a hex string.
+
+    Args:
+        sw_config: The software config containing the UFSC value.
+
+    Returns:
+        The packed hex string, or None if no value is present.
+    """
+    if not sw_config.unified_fw_config.value:
+        return None
+
+    source_dwords = list(sw_config.unified_fw_config.value)
+    dwords_to_process = (source_dwords + [0, 0, 0, 0])[:4]
+    ufsc_hex_values = [
+        struct.pack("<I", int(dword)).hex() for dword in dwords_to_process
+    ]
+    return "".join(ufsc_hex_values)
 
 
 def _add_firmware_entry(
@@ -475,25 +681,32 @@ def _add_firmware_entry(
         sw_config: software_config_pb2.SoftwareConfig specific to a design
         config.
     """
+    firmware_config_elem = etree.SubElement(hal_config, "FirmwareConfiguration")
     fw_main_ro = sw_config.firmware.main_ro_payload
     if fw_main_ro and fw_main_ro.firmware_image_name:
         image_name = fw_main_ro.firmware_image_name.lower()
         customization_id = _get_fw_customization_id(design_config)
         if customization_id:
             image_name += f"_{customization_id}"
+        fw_image_name_elem = etree.SubElement(
+            firmware_config_elem, "firmware-manifest-key"
+        )
+        fw_image_name_elem.text = image_name
     else:
         logging.warning(
             "Firmware image name not found for Design.Config ID '%s'."
-            "Skipping FirmwareConfiguration.",
+            "Skipping firmware-manifest-key",
             design_config.id.value,
         )
-        return
 
-    firmware_config_elem = etree.SubElement(hal_config, "FirmwareConfiguration")
-    fw_image_name_elem = etree.SubElement(
-        firmware_config_elem, "firmware-manifest-key"
-    )
-    fw_image_name_elem.text = image_name
+    boot_config = str(design_config.hardware_features.fw_config.value)
+    boot_config_elem = etree.SubElement(firmware_config_elem, "firmware-config")
+    boot_config_elem.text = boot_config
+
+    ufsc_cbi_value = _get_ufsc_hex_value(sw_config)
+    if ufsc_cbi_value:
+        ufsc_elem = etree.SubElement(firmware_config_elem, "ufsc")
+        ufsc_elem.text = ufsc_cbi_value
 
 
 def _add_audio_entry(
@@ -631,7 +844,9 @@ def _add_hardware_features_entry(
     }
 
     if form_factor in form_factor_names:
-        hw_feature_elem = etree.SubElement(hal_config, "HardwareFeatures")
+        hw_feature_elem = etree.SubElement(
+            hal_config, "HardwareFeaturesConfiguration"
+        )
         etree.SubElement(hw_feature_elem, "form-factor").text = (
             form_factor_names[form_factor]
         )
@@ -640,6 +855,27 @@ def _add_hardware_features_entry(
             "[%s] Unknown form_factor value: %s. Skipping HardwareFeature.",
             design_config.id.value,
             form_factor,
+        )
+        return
+
+    if not hw_features.HasField("screen"):
+        logging.debug(
+            "[%s] No screen found. Skipping HardwareFeatures.Screen.",
+            design_config.id.value,
+        )
+        return
+
+    touch_support = "false"
+    if (
+        hw_features.screen.touch_support
+        == topology_pb2.HardwareFeatures.PRESENT
+    ):
+        touch_support = "true"
+
+    hw_feature_elem = hal_config.find("HardwareFeaturesConfiguration")
+    if hw_feature_elem is not None:
+        etree.SubElement(hw_feature_elem, "touchscreen-support").text = (
+            touch_support
         )
 
 
@@ -807,6 +1043,233 @@ def _add_wifi_entry(
             logging.warning("unknown wifi_config: %s", config_field)
 
 
+def _add_storage_entry(
+    hal_config: etree._Element,
+    design_config: design_pb2.Design.Config,
+) -> None:
+    """Adds Storage Configuration to the XML tree for a Design.Config.
+
+    Args:
+        hal_config: The parent <HalConfig> XML element.
+        design_config: The design_pb2.Design.Config proto.
+    """
+    hw_features = design_config.hardware_features
+    if not hw_features.HasField("storage"):
+        logging.debug(
+            "[%s] No storage found. Skipping StorageConfiguration.",
+            design_config.id.value,
+        )
+        return
+
+    storage_type = hw_features.storage.storage_type
+
+    storage_type_names = {
+        component_pb2.Component.Storage.StorageType.EMMC: "EMMC",
+        component_pb2.Component.Storage.StorageType.NVME: "NVME",
+        component_pb2.Component.Storage.StorageType.SATA: "SATA",
+        component_pb2.Component.Storage.StorageType.UFS: "UFS",
+        component_pb2.Component.Storage.StorageType.BRIDGED_EMMC: (
+            "BRIDGED_EMMC"
+        ),
+    }
+
+    if storage_type in storage_type_names:
+        storage_elem = etree.SubElement(hal_config, "StorageConfiguration")
+        etree.SubElement(storage_elem, "storage-type").text = (
+            storage_type_names[storage_type]
+        )
+    else:
+        logging.warning(
+            "[%s] Unknown storage_type value: %s. Skipping StorageConfiguration.",
+            design_config.id.value,
+            storage_type,
+        )
+
+
+def _add_keyboard_entry(
+    hal_config: etree._Element,
+    design_config: design_pb2.Design.Config,
+) -> None:
+    """Adds Keyboard Configuration to the XML tree for a Design.Config.
+
+    Args:
+        hal_config: The parent <HalConfig> XML element.
+        design_config: The design_pb2.Design.Config proto.
+    """
+    hw_features = design_config.hardware_features
+    if not hw_features.HasField("keyboard"):
+        logging.debug(
+            "[%s] No keyboard found. Skipping KeyboardConfiguration.",
+            design_config.id.value,
+        )
+        return
+
+    keyboard = hw_features.keyboard
+    backlight_support = "false"
+    if keyboard.backlight == topology_pb2.HardwareFeatures.PRESENT:
+        backlight_support = "true"
+
+    kb_elem = etree.SubElement(hal_config, "KeyboardConfiguration")
+    etree.SubElement(kb_elem, "backlight-support").text = backlight_support
+    if keyboard.no_als_brightness:
+        etree.SubElement(kb_elem, "kb-default-brightness").text = (
+            f"{keyboard.no_als_brightness}"
+        )
+    if keyboard.backlight_user_steps:
+        etree.SubElement(kb_elem, "kb-backlight-steps").text = (
+            f"{keyboard.backlight_user_steps}"
+        )
+
+
+def _add_stylus_entry(
+    hal_config: etree._Element,
+    design_config: design_pb2.Design.Config,
+) -> None:
+    """Adds Stylus Configuration to the XML tree for a Design.Config.
+
+    Args:
+        hal_config: The parent <HalConfig> XML element.
+        design_config: The design_pb2.Design.Config proto.
+    """
+    hw_features = design_config.hardware_features
+    if not hw_features.HasField("stylus"):
+        logging.debug(
+            "[%s] No stylus found. Skipping StylusConfiguration.",
+            design_config.id.value,
+        )
+        return
+
+    stylus_type = hw_features.stylus.stylus
+
+    stylus_type_names = {
+        topology_pb2.HardwareFeatures.Stylus.NONE: "NONE",
+        topology_pb2.HardwareFeatures.Stylus.INTERNAL: "GARAGED",
+        topology_pb2.HardwareFeatures.Stylus.EXTERNAL: "NON_GARAGED",
+    }
+
+    if stylus_type in stylus_type_names:
+        storage_elem = etree.SubElement(hal_config, "StylusConfiguration")
+        etree.SubElement(storage_elem, "stylus-type").text = stylus_type_names[
+            stylus_type
+        ]
+    else:
+        logging.warning(
+            "[%s] Unknown stylus_type value: %s. Skipping SylusConfiguration.",
+            design_config.id.value,
+            stylus_type,
+        )
+
+
+def _add_screen_entry(
+    hal_config: etree._Element,
+    design_config: design_pb2.Design.Config,
+) -> None:
+    """Adds Screen Configuration to the XML tree for a Design.Config.
+
+    Args:
+        hal_config: The parent <HalConfig> XML element.
+        design_config: The design_pb2.Design.Config proto.
+    """
+    hw_features = design_config.hardware_features
+    if not hw_features.HasField("screen"):
+        logging.debug(
+            "[%s] No screen found. Skipping ScreenConfiguration.",
+            design_config.id.value,
+        )
+        return
+
+    panel_prop = hw_features.screen.panel_properties
+    screen_elem = etree.SubElement(hal_config, "ScreenConfiguration")
+    value_text = f"{panel_prop.diagonal_milliinch} diagonal_milliinch"
+    etree.SubElement(screen_elem, "screen-size").text = value_text
+
+
+def _add_proximity_entry(
+    hal_config: etree._Element,
+    design_config: design_pb2.Design.Config,
+) -> None:
+    """Adds ProximitySensor Configuration to the XML tree for a Design.Config.
+
+    Args:
+        hal_config: The parent <HalConfig> XML element.
+        design_config: The design_pb2.Design.Config proto.
+    """
+    # pylint: disable=too-many-branches
+
+    hw_features = design_config.hardware_features
+    if not hw_features.HasField("proximity"):
+        logging.debug(
+            "[%s] No proximity found. Skipping ProximityConfiguration.",
+            design_config.id.value,
+        )
+        return
+
+    proxm_elem = etree.SubElement(hal_config, "ProximityConfiguration")
+    for proximity_config in hw_features.proximity.configs:
+        if proximity_config.HasField("semtech_config"):
+            semtech_top_elem = etree.SubElement(proxm_elem, "semtech-proximity")
+            loc_elem = etree.SubElement(semtech_top_elem, "location")
+            for loc in proximity_config.location:
+                if (
+                    loc.radio_type
+                    == proximity_config_pb2.ProximityConfig.Location.RadioType.WIFI
+                ):
+                    locitem_elem = etree.SubElement(loc_elem, "radio-type-wifi")
+                    if loc.modifier:
+                        etree.SubElement(locitem_elem, "modifier").text = (
+                            loc.modifier
+                        )
+                if (
+                    loc.radio_type
+                    == proximity_config_pb2.ProximityConfig.Location.RadioType.CELLULAR
+                ):
+                    locitem_elem = etree.SubElement(
+                        loc_elem, "radio-type-cellular"
+                    )
+                    if loc.modifier:
+                        etree.SubElement(locitem_elem, "modifier").text = (
+                            loc.modifier
+                        )
+
+            semtech_config = proximity_config.semtech_config
+            semtech_elem = etree.SubElement(semtech_top_elem, "semtech-config")
+            for i, ch in enumerate(semtech_config.channel_config):
+                ch_elem = etree.SubElement(semtech_elem, f"channel{i}")
+                etree.SubElement(ch_elem, "channel").text = ch.channel
+                if ch.hardwaregain:
+                    etree.SubElement(ch_elem, "hardwaregain").text = str(
+                        ch.hardwaregain
+                    )
+                if ch.thresh_falling:
+                    etree.SubElement(ch_elem, "thresh-falling").text = str(
+                        ch.thresh_falling
+                    )
+                if ch.thresh_falling_hysteresis:
+                    etree.SubElement(
+                        ch_elem, "thresh-falling-hysteresis"
+                    ).text = str(ch.thresh_falling_hysteresis)
+                if ch.thresh_rising:
+                    etree.SubElement(ch_elem, "thresh-rising").text = str(
+                        ch.thresh_rising
+                    )
+                if ch.thresh_rising_hysteresis:
+                    etree.SubElement(
+                        ch_elem, "thresh-rising-hysteresis"
+                    ).text = str(ch.thresh_rising_hysteresis)
+            if semtech_config.sampling_frequency:
+                etree.SubElement(semtech_elem, "sampling-frequency").text = str(
+                    semtech_config.sampling_frequency
+                )
+            if semtech_config.thresh_falling_period:
+                etree.SubElement(semtech_elem, "thresh-falling-period").text = (
+                    str(semtech_config.thresh_falling_period)
+                )
+            if semtech_config.thresh_rising_period:
+                etree.SubElement(semtech_elem, "sthresh-rising-period").text = (
+                    str(semtech_config.thresh_rising_period)
+                )
+
+
 def _add_hal_config_entry(
     root_element: etree._Element,
     design_config: design_pb2.Design.Config,
@@ -834,6 +1297,9 @@ def _add_hal_config_entry(
     sku_elem.text = sku
     model_elem = etree.SubElement(identity_elem, "model")
     model_elem.text = model.lower()
+    frid = sw_config.id_scan_config.frid.removeprefix("Google_")
+    frid_elem = etree.SubElement(identity_elem, "frid")
+    frid_elem.text = frid.lower()
 
     _add_cellular_entry(hal_config_elem, design_config)
     _add_fingerprint_entry(hal_config_elem, design_config)
@@ -849,6 +1315,11 @@ def _add_hal_config_entry(
     )
     _add_hardware_features_entry(hal_config_elem, design_config)
     _add_wifi_entry(hal_config_elem, design_config, sw_config)
+    _add_storage_entry(hal_config_elem, design_config)
+    _add_keyboard_entry(hal_config_elem, design_config)
+    _add_stylus_entry(hal_config_elem, design_config)
+    _add_screen_entry(hal_config_elem, design_config)
+    _add_proximity_entry(hal_config_elem, design_config)
 
 
 def _convert_to_hal_xml(
@@ -912,6 +1383,16 @@ def run_generate_hal_xml(opts: argparse.Namespace) -> None:
     logging.info("XML written to %s.", opts.output_xml)
 
 
+def run_generate_component_xmls(opts: argparse.Namespace) -> None:
+    """Handles the 'generate-component-xmls' sub-command logic."""
+    logging.info("Running generate-component-xmls command...")
+    config_bundle = _load_config_bundle(opts.jsonproto_file)
+    generate_component_xmls.generate(config_bundle, opts.output_dir)
+    logging.info(
+        "Component XML generation complete. Files are in %s.", opts.output_dir
+    )
+
+
 def _add_feature_element(
     permissions_element: etree._Element,
     feature_name: str,
@@ -968,6 +1449,24 @@ def _add_camera_features(
             permissions_elem, "android.hardware.camera.autofocus"
         )
 
+    # Assumes MIPI cameras support FULL-level.(b/440489318)
+    has_level_full_camera = any(
+        d.interface == topology_pb2.HardwareFeatures.Camera.INTERFACE_MIPI
+        for d in camera_features.devices
+    )
+
+    if has_level_full_camera:
+        _add_feature_element(
+            permissions_elem, "android.hardware.camera.level.full"
+        )
+        _add_feature_element(
+            permissions_elem, "android.hardware.camera.capability.manual_sensor"
+        )
+        _add_feature_element(
+            permissions_elem,
+            "android.hardware.camera.capability.manual_post_processing",
+        )
+
 
 def run_generate_feature_xml(opts: argparse.Namespace) -> None:
     """Handles the 'generate-feature-xml' sub-command logic."""
@@ -975,6 +1474,16 @@ def run_generate_feature_xml(opts: argparse.Namespace) -> None:
 
     logging.info("Running generate-feature-xml command...")
     config_bundle = _load_config_bundle(opts.jsonproto_file)
+
+    if opts.from_hal_config:
+        generate_feature_xml.generate_from_hal_config(
+            config_bundle.android_hal_config, opts.output_dir
+        )
+        logging.info(
+            "Write feature XMLs to %s.",
+            opts.output_dir,
+        )
+        return
 
     for design in config_bundle.design_list:
         for design_config in design.configs:
@@ -1020,11 +1529,6 @@ def run_generate_feature_xml(opts: argparse.Namespace) -> None:
                     permissions_elem, "android.hardware.sensor.compass"
                 )
 
-            if hw_features.accelerometer.lid_accelerometer == present_enum:
-                _add_feature_element(
-                    permissions_elem, "android.sensor.device_orientation"
-                )
-
             if present_enum in (
                 hw_features.gyroscope.base_gyroscope,
                 hw_features.gyroscope.lid_gyroscope,
@@ -1060,6 +1564,22 @@ def run_generate_feature_xml(opts: argparse.Namespace) -> None:
                 for prox_conf in hw_features.proximity.configs
             ):
                 _add_feature_element(permissions_elem, "com.google.sensor.sar")
+
+            if hw_features.screen.touch_support == present_enum:
+                _add_feature_element(
+                    permissions_elem, "android.hardware.touchscreen"
+                )
+                _add_feature_element(
+                    permissions_elem, "android.hardware.touchscreen.multitouch"
+                )
+                _add_feature_element(
+                    permissions_elem,
+                    "android.hardware.touchscreen.multitouch.distinct",
+                )
+                _add_feature_element(
+                    permissions_elem,
+                    "android.hardware.touchscreen.multitouch.jazzhand",
+                )
 
             _add_camera_features(permissions_elem, hw_features.camera)
 
@@ -1134,8 +1654,15 @@ def _get_parser() -> argparse.ArgumentParser:
         "--output-dir",
         required=True,
         type=pathlib.Path,
-        help="Path to the base directory where <Model>_<SkuID> subdirectories "
-        "containing feature XML files will be created.",
+        help="Path to the base directory for output.",
+    )
+    parser_feature_xml.add_argument(
+        "--from-hal-config",
+        action="store_true",
+        help=(
+            "Generate feature XMLs from the HalConfiguration (per-component) "
+            "instead of Design.Config (per-device)."
+        ),
     )
     parser_feature_xml.set_defaults(func=run_generate_feature_xml)
 
@@ -1158,6 +1685,14 @@ def _get_parser() -> argparse.ArgumentParser:
         "containing media profile XML files will be created.",
     )
     parser_media_profiles.add_argument(
+        "--from-hal-config",
+        action="store_true",
+        help=(
+            "Generate feature XMLs from the HalConfiguration (per-component) "
+            "instead of Design.Config (per-device)."
+        ),
+    )
+    parser_media_profiles.add_argument(
         "-d",
         "--dtd-schema",
         required=False,
@@ -1167,6 +1702,25 @@ def _get_parser() -> argparse.ArgumentParser:
         "If not provided, validation is skipped.",
     )
     parser_media_profiles.set_defaults(func=run_generate_media_profiles)
+
+    parser_component_xmls = subparsers.add_parser(
+        "generate-component-xmls",
+        help="Generate individual component XML files for HAL components.",
+    )
+    parser_component_xmls.add_argument(
+        "jsonproto_file",
+        metavar="JSONPROTO_FILE",
+        type=pathlib.Path,
+        help="Path to the input JSON file representing a ConfigBundle message.",
+    )
+    parser_component_xmls.add_argument(
+        "-o",
+        "--output-dir",
+        required=True,
+        type=pathlib.Path,
+        help="Path to the directory where component XML files will be created.",
+    )
+    parser_component_xmls.set_defaults(func=run_generate_component_xmls)
 
     return parser
 

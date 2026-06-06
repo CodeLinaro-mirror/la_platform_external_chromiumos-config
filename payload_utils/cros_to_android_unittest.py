@@ -12,7 +12,9 @@ import unittest
 
 # pylint: disable=too-many-public-methods
 # pylint: disable=import-error
+from chromiumos.config.api import android_component_configs_pb2
 from chromiumos.config.api import design_pb2
+from chromiumos.config.api import proximity_config_pb2
 from chromiumos.config.api import topology_pb2
 from chromiumos.config.api.software import camera_config_pb2
 from chromiumos.config.api.software import software_config_pb2
@@ -90,13 +92,21 @@ class CrosConfigConverterMainTest(unittest.TestCase):
                 "frid456_456/features.xml",
             ],
         )
+
         with open(output_files[0], "rb") as f:
             content = f.read()
             self.assertEqual(
                 content,
                 b"<permissions>\n  "
+                b'<feature name="android.hardware.touchscreen"/>\n  '
+                b'<feature name="android.hardware.touchscreen.multitouch"/>\n  '
+                b'<feature name="android.hardware.touchscreen.multitouch.distinct"/>\n  '
+                b'<feature name="android.hardware.touchscreen.multitouch.jazzhand"/>\n  '
                 b'<feature name="android.hardware.camera.any"/>\n  '
-                b'<feature name="android.hardware.camera.front"/>\n'
+                b'<feature name="android.hardware.camera.front"/>\n  '
+                b'<feature name="android.hardware.camera.level.full"/>\n  '
+                b'<feature name="android.hardware.camera.capability.manual_sensor"/>\n  '
+                b'<feature name="android.hardware.camera.capability.manual_post_processing"/>\n'
                 b"</permissions>\n",
                 f"Got unexpected content from file {f.name}: {content}",
             )
@@ -219,17 +229,8 @@ class HalEntryHelpersTest(unittest.TestCase):
         )
         self.assertIsNone(self.root_element.find("FingerprintConfiguration"))
 
-    def test_add_fingerprint_entry_missing_board(self):
-        """Test fingerprint entry present but board missing."""
-        fp_features = self.design_config.hardware_features.fingerprint
-        fp_features.present = True
-        fp_features.location = (
-            topology_pb2.HardwareFeatures.Fingerprint.POWER_BUTTON_TOP_LEFT
-        )
-        cros_to_android._add_fingerprint_entry(
-            self.root_element, self.design_config
-        )
-        self.assertIsNone(self.root_element.find("FingerprintConfiguration"))
+    # TODO (b/453601065) add back def test_add_fingerprint_entry_missing_board:
+    # when 'board' value for USB FPMCU is ready
 
     def test_add_fingerprint_entry_location_unknown(self):
         """Test fingerprint entry present but location unknown."""
@@ -252,7 +253,8 @@ class HalEntryHelpersTest(unittest.TestCase):
         self.design_config.hardware_features.fw_config.coreboot_customizations.extend(
             ["cust1", "cust2"]
         )
-
+        self.sw_config.unified_fw_config.value.extend([1, 2, 3, 4])
+        self.design_config.hardware_features.fw_config.value = 12345
         cros_to_android._add_firmware_entry(
             self.root_element, self.design_config, self.sw_config
         )
@@ -261,12 +263,19 @@ class HalEntryHelpersTest(unittest.TestCase):
         self.assertEqual(
             fw_elem.find("firmware-manifest-key").text, "test_image_cust1_cust2"
         )
+        self.assertEqual(fw_elem.find("firmware-config").text, "12345")
+        self.assertEqual(
+            fw_elem.find("ufsc").text,
+            "01000000020000000300000004000000",
+        )
 
     def test_add_firmware_entry_without_customizations(self):
         """Test firmware entry without coreboot customizations data."""
         self.sw_config.firmware.main_ro_payload.firmware_image_name = (
             "test_image"
         )
+        self.sw_config.unified_fw_config.value.extend([1, 2, 3, 4])
+        self.design_config.hardware_features.fw_config.value = 12345
 
         cros_to_android._add_firmware_entry(
             self.root_element, self.design_config, self.sw_config
@@ -276,14 +285,23 @@ class HalEntryHelpersTest(unittest.TestCase):
         self.assertEqual(
             fw_elem.find("firmware-manifest-key").text, "test_image"
         )
+        self.assertEqual(fw_elem.find("firmware-config").text, "12345")
+        self.assertEqual(
+            fw_elem.find("ufsc").text,
+            "01000000020000000300000004000000",
+        )
 
     def test_add_firmware_entry_no_image_name(self):
         """Test firmware entry when image name is missing."""
-        # sw_config.firmware.main_ro_payload.firmware_image_name is not set
+        self.design_config.hardware_features.fw_config.value = 12345
         cros_to_android._add_firmware_entry(
             self.root_element, self.design_config, self.sw_config
         )
-        self.assertIsNone(self.root_element.find("FirmwareConfiguration"))
+        fw_elem = self.root_element.find("FirmwareConfiguration")
+        self.assertIsNotNone(fw_elem)
+        self.assertIsNone(fw_elem.find("firmware-manifest-key"))
+        # Verify other elements are still created
+        self.assertEqual(fw_elem.find("firmware-config").text, "12345")
 
     def test_add_audio_entry_valid(self):
         """Test audio entry with valid data (soundcard only)."""
@@ -352,7 +370,9 @@ class HalEntryHelpersTest(unittest.TestCase):
         cros_to_android._add_hardware_features_entry(
             self.root_element, self.design_config
         )
-        hw_features_elem = self.root_element.find("HardwareFeatures")
+        hw_features_elem = self.root_element.find(
+            "HardwareFeaturesConfiguration"
+        )
         self.assertIsNotNone(hw_features_elem)
         self.assertEqual(hw_features_elem.find("form-factor").text, "CLAMSHELL")
 
@@ -365,7 +385,9 @@ class HalEntryHelpersTest(unittest.TestCase):
         cros_to_android._add_hardware_features_entry(
             self.root_element, self.design_config
         )
-        self.assertIsNone(self.root_element.find("HardwareFeatures"))
+        self.assertIsNone(
+            self.root_element.find("HardwareFeaturesConfiguration")
+        )
 
     def test_add_camera_entry_generated(self):
         """Camera entry generated if sw config enables it."""
@@ -510,6 +532,101 @@ class HalEntryHelpersTest(unittest.TestCase):
             power_elem.find("PowerConfig.5g").find("PowerOffset").text, "5"
         )
 
+    def test_add_keyboard_entry_present_valid(self):
+        """Test keyboard entry with a valid hw_features.keyboard."""
+        this_keyboard = self.design_config.hardware_features.keyboard
+        this_keyboard.backlight = topology_pb2.HardwareFeatures.NOT_PRESENT
+
+        cros_to_android._add_keyboard_entry(
+            self.root_element, self.design_config
+        )
+
+        kb_elem = self.root_element.find("KeyboardConfiguration")
+        self.assertIsNotNone(kb_elem)
+        self.assertEqual(kb_elem.find("backlight-support").text, "false")
+
+    def test_add_keyboard_entry_not_present(self):
+        """Test keyboard entry when hw_features.keyboard is not present."""
+        cros_to_android._add_keyboard_entry(
+            self.root_element, self.design_config
+        )
+        self.assertIsNone(self.root_element.find("KeyboardConfiguration"))
+
+    def test_add_stylus_entry_present_valid(self):
+        """Test stylus entry with a valid hw_features.stylus."""
+        this_stylus = self.design_config.hardware_features.stylus
+        this_stylus.stylus = topology_pb2.HardwareFeatures.Stylus.NONE
+
+        cros_to_android._add_stylus_entry(self.root_element, self.design_config)
+
+        sty_elem = self.root_element.find("StylusConfiguration")
+        self.assertIsNotNone(sty_elem)
+        self.assertEqual(sty_elem.find("stylus-type").text, "NONE")
+
+    def test_add_stylus_entry_not_present(self):
+        """Test stylus entry when hw_features.stylus is not present."""
+        cros_to_android._add_stylus_entry(self.root_element, self.design_config)
+        self.assertIsNone(self.root_element.find("StylusConfiguration"))
+
+    def test_add_touchscreen_entry_present_valid(self):
+        """Test touchscreen entry with screen.touch_support is PRESENT."""
+        this_screen = self.design_config.hardware_features.screen
+        this_screen.touch_support = (
+            topology_pb2.HardwareFeatures.Present.PRESENT
+        )
+        this_screen.panel_properties.diagonal_milliinch = 14000
+
+        cros_to_android._add_screen_entry(self.root_element, self.design_config)
+        screen_elem = self.root_element.find("ScreenConfiguration")
+        self.assertIsNotNone(screen_elem)
+        self.assertEqual(
+            screen_elem.find("screen-size").text, "14000 diagonal_milliinch"
+        )
+
+    def test_add_touchscreen_entry_not_present(self):
+        """Test touchscreen entry when screen is not present."""
+        cros_to_android._add_screen_entry(self.root_element, self.design_config)
+        self.assertIsNone(self.root_element.find("ScreenConfiguration"))
+
+    def test_add_proximity_entry_present_valid(self):
+        """Test proximity entry with sensor config is PRESENT."""
+        this_prox = proximity_config_pb2.ProximityConfig(
+            location=[
+                proximity_config_pb2.ProximityConfig.Location(
+                    radio_type=proximity_config_pb2.ProximityConfig.Location.RadioType.WIFI
+                )
+            ],
+            semtech_config=proximity_config_pb2.ProximityConfig.SemtechProximityConfig(
+                channel_config=[
+                    proximity_config_pb2.ProximityConfig.SemtechProximityConfig.ChannelConfig(
+                        channel="0"
+                    )
+                ]
+            ),
+        )
+        self.design_config.hardware_features.proximity.configs.append(this_prox)
+
+        cros_to_android._add_proximity_entry(
+            self.root_element, self.design_config
+        )
+        prox_elem = self.root_element.find("ProximityConfiguration")
+        self.assertIsNotNone(prox_elem)
+        semtec_elem = prox_elem.find("semtech-proximity")
+        self.assertIsNotNone(semtec_elem)
+        loc = semtec_elem.find("location")
+        self.assertIsNotNone(loc.find("radio-type-wifi"))
+        sem = semtec_elem.find("semtech-config")
+        self.assertIsNotNone(sem)
+        ch = sem.find("channel0")
+        self.assertEqual(ch.find("channel").text, "0")
+
+    def test_add_proximity_entry_not_present(self):
+        """Test proximity entry when hw_features.proximity is not present."""
+        cros_to_android._add_proximity_entry(
+            self.root_element, self.design_config
+        )
+        self.assertIsNone(self.root_element.find("ProximityConfiguration"))
+
 
 class FeatureXmlGenerationTest(unittest.TestCase):
     """Tests for feature XML generation functions."""
@@ -539,6 +656,7 @@ class FeatureXmlGenerationTest(unittest.TestCase):
         opts = argparse.Namespace(
             jsonproto_file=temp_json_path,
             output_dir=self.temp_dir,
+            from_hal_config=False,
         )
         cros_to_android.run_generate_feature_xml(opts)
 
@@ -620,19 +738,6 @@ class FeatureXmlGenerationTest(unittest.TestCase):
             ["android.hardware.sensor.proximity", "com.google.sensor.sar"]
         )
 
-    def test_generate_device_orientation_feature(self):
-        """Test android.sensor.device_orientation feature XML."""
-        self.config.hardware_features.accelerometer.lid_accelerometer = (
-            topology_pb2.HardwareFeatures.PRESENT
-        )
-        self._create_bundle_and_run_feature_generation()
-        self._assert_feature_xml(
-            [
-                "android.hardware.sensor.accelerometer",
-                "android.sensor.device_orientation",
-            ]
-        )
-
     def test_generate_camera_any_feature(self):
         """Test camera.any feature presence."""
         self.config.hardware_features.camera.devices.add()
@@ -676,6 +781,21 @@ class FeatureXmlGenerationTest(unittest.TestCase):
             ]
         )
 
+    def test_generate_camera_full_level_feature(self):
+        """Test full level feature presence."""
+        cam_dev = self.config.hardware_features.camera.devices.add()
+        cam_dev.interface = topology_pb2.HardwareFeatures.Camera.INTERFACE_MIPI
+        cam_dev.detachable = False
+        self._create_bundle_and_run_feature_generation()
+        self._assert_feature_xml(
+            [
+                "android.hardware.camera.any",
+                "android.hardware.camera.level.full",
+                "android.hardware.camera.capability.manual_sensor",
+                "android.hardware.camera.capability.manual_post_processing",
+            ]
+        )
+
     def test_generate_camera_all_features(self):
         """Test all camera features present."""
         # Front camera
@@ -689,6 +809,7 @@ class FeatureXmlGenerationTest(unittest.TestCase):
         back_cam.flags = (
             topology_pb2.HardwareFeatures.Camera.FLAGS_SUPPORT_AUTOFOCUS
         )
+        back_cam.interface = topology_pb2.HardwareFeatures.Camera.INTERFACE_MIPI
 
         self._create_bundle_and_run_feature_generation()
         self._assert_feature_xml(
@@ -697,6 +818,9 @@ class FeatureXmlGenerationTest(unittest.TestCase):
                 "android.hardware.camera",
                 "android.hardware.camera.front",
                 "android.hardware.camera.autofocus",
+                "android.hardware.camera.level.full",
+                "android.hardware.camera.capability.manual_sensor",
+                "android.hardware.camera.capability.manual_post_processing",
             ]
         )
 
@@ -746,6 +870,7 @@ class MediaProfileGenerationTest(unittest.TestCase):
             jsonproto_file=temp_json_path,
             output_dir=self.temp_dir,
             dtd_schema=None if no_dtd_file else self.dtd_file,
+            from_hal_config=False,
         )
         cros_to_android.run_generate_media_profiles(opts)
 
@@ -885,6 +1010,210 @@ class MediaProfileGenerationTest(unittest.TestCase):
 
         self.assertTrue(output_file_123.exists())
         self.assertFalse(output_file_456.exists())
+
+
+class HalMediaProfilesGenerationTest(unittest.TestCase):
+    """Tests for media profiles generation from HalConfiguration."""
+
+    def setUp(self):
+        """Create a temporary directory for test outputs."""
+        self.temp_dir_obj = (
+            tempfile.TemporaryDirectory()  # pylint: disable=consider-using-with
+        )
+        self.temp_dir = pathlib.Path(self.temp_dir_obj.name)
+        self.output_dir = self.temp_dir / "media_profiles"
+        self.dtd_file = THIS_DIR / "media_profiles.dtd"
+
+    def tearDown(self):
+        """Clean up the temporary directory."""
+        self.temp_dir_obj.cleanup()
+
+    def _create_bundle_and_run_media_profile_generation(
+        self,
+        camera_config: android_component_configs_pb2.CameraConfigurationType,
+        no_dtd_file=False,
+    ):
+        """Helper to run media profile generation from HAL config."""
+        bundle = config_bundle_pb2.ConfigBundle()
+        hal_config = bundle.android_hal_config
+        hal_config.camera_list.add().CopyFrom(camera_config)
+
+        temp_json_path = self.temp_dir / "test_input_media_profiles.jsonproto"
+        with open(temp_json_path, "w", encoding="utf-8") as f:
+            f.write(json_format.MessageToJson(bundle))
+
+        opts = argparse.Namespace(
+            jsonproto_file=temp_json_path,
+            output_dir=self.output_dir,
+            dtd_schema=None if no_dtd_file else self.dtd_file,
+            from_hal_config=True,
+        )
+        cros_to_android.run_generate_media_profiles(opts)
+
+    def test_hal_generate_media_profile_success_without_validation(self):
+        """Test successful media profile generation without DTD validation."""
+        camera_config = android_component_configs_pb2.CameraConfigurationType()
+        camera_config.id = "test_cam_config"
+
+        # Add Front Camera
+        cam_front = camera_config.cameras.add()
+        cam_front.position = (
+            android_component_configs_pb2.CameraConfigurationType.FACING_FRONT
+        )
+        res = cam_front.resolutions.add()
+        res.resolutionx = 1920
+        res.resolutiony = 1080
+
+        # Add Back Camera
+        cam_back = camera_config.cameras.add()
+        cam_back.position = (
+            android_component_configs_pb2.CameraConfigurationType.FACING_BACK
+        )
+        res = cam_back.resolutions.add()
+        res.resolutionx = 1280
+        res.resolutiony = 720
+
+        self._create_bundle_and_run_media_profile_generation(
+            camera_config, no_dtd_file=True
+        )
+
+        output_file = self.output_dir / "media_profiles_test_cam_config.xml"
+        self.assertTrue(output_file.is_file())
+        with open(output_file, "rb") as f:
+            xml_content = f.read()
+
+        root = etree.fromstring(xml_content)
+        self.assertEqual(root.tag, "MediaSettings")
+
+        # Check CamcorderProfiles (should have 2, one for each camera)
+        profiles = root.findall("CamcorderProfiles")
+        self.assertEqual(len(profiles), 2)
+
+        # Check IDs
+        ids = sorted([p.attrib["cameraId"] for p in profiles])
+        self.assertEqual(ids, ["0", "1"])
+
+    def test_hal_generate_media_profile_success_with_validation(self):
+        """Test successful media profile generation with DTD validation."""
+        camera_config = android_component_configs_pb2.CameraConfigurationType()
+        camera_config.id = "test_cam_config"
+
+        cam_front = camera_config.cameras.add()
+        cam_front.position = (
+            android_component_configs_pb2.CameraConfigurationType.FACING_FRONT
+        )
+        res = cam_front.resolutions.add()
+        res.resolutionx = 1920
+        res.resolutiony = 1080
+
+        self._create_bundle_and_run_media_profile_generation(camera_config)
+
+        output_file = self.output_dir / "media_profiles_test_cam_config.xml"
+        self.assertTrue(output_file.is_file())
+        with open(output_file, "rb") as f:
+            xml_content = f.read()
+
+        root = etree.fromstring(xml_content)
+        self.assertEqual(root.tag, "MediaSettings")
+
+    def test_hal_generate_media_profile_no_camera_devices(self):
+        """Test media profile generation with no camera devices."""
+        camera_config = android_component_configs_pb2.CameraConfigurationType()
+        camera_config.id = "test_cam_config"
+        # No cameras added
+
+        self._create_bundle_and_run_media_profile_generation(camera_config)
+        output_file = self.output_dir / "media_profiles_test_cam_config.xml"
+        self.assertFalse(output_file.exists())
+
+    def test_hal_generate_media_profile_default_resolution(self):
+        """Test media profile generation defaults to 1280x720 when no resolution set."""
+        camera_config = android_component_configs_pb2.CameraConfigurationType()
+        camera_config.id = "test_default_res"
+        cam = camera_config.cameras.add()
+        cam.position = (
+            android_component_configs_pb2.CameraConfigurationType.FACING_BACK
+        )
+        # No resolution set
+
+        self._create_bundle_and_run_media_profile_generation(camera_config)
+
+        output_file = self.output_dir / "media_profiles_test_default_res.xml"
+        self.assertTrue(output_file.is_file())
+        with open(output_file, "r", encoding="utf-8") as f:
+            content = f.read()
+            self.assertIn('width="1280"', content)
+            self.assertIn('height="720"', content)
+
+    def test_hal_generate_media_profile_invalid_resolution(self):
+        """Test media profile generation raises error for invalid resolution."""
+        camera_config = android_component_configs_pb2.CameraConfigurationType()
+        camera_config.id = "test_invalid_res"
+        cam = camera_config.cameras.add()
+        cam.position = (
+            android_component_configs_pb2.CameraConfigurationType.FACING_BACK
+        )
+
+        res = cam.resolutions.add()
+        res.resolutionx = 1920
+
+        with self.assertRaisesRegex(
+            ValueError, "invalid resolution in 'resolutions' list"
+        ):
+            self._create_bundle_and_run_media_profile_generation(camera_config)
+
+    def test_hal_generate_media_profile_multi_resolution(self):
+        """Test media profile generation with multiple resolutions."""
+        camera_config = android_component_configs_pb2.CameraConfigurationType()
+        camera_config.id = "test_multi_res"
+        cam = camera_config.cameras.add()
+        cam.position = (
+            android_component_configs_pb2.CameraConfigurationType.FACING_BACK
+        )
+
+        res720 = cam.resolutions.add()
+        res720.resolutionx = 1280
+        res720.resolutiony = 720
+
+        res1080 = cam.resolutions.add()
+        res1080.resolutionx = 1920
+        res1080.resolutiony = 1080
+
+        self._create_bundle_and_run_media_profile_generation(camera_config)
+
+        output_file = self.output_dir / "media_profiles_test_multi_res.xml"
+        self.assertTrue(output_file.is_file())
+        with open(output_file, "r", encoding="utf-8") as f:
+            content = f.read()
+            self.assertIn('width="1280"', content)
+            self.assertIn('height="720"', content)
+            self.assertIn('width="1920"', content)
+            self.assertIn('height="1080"', content)
+
+    def test_hal_generate_media_profile_p1080p_support(self):
+        """Test media profile generation with p1080_support flag."""
+        camera_config = android_component_configs_pb2.CameraConfigurationType()
+        camera_config.id = "test_p1080p"
+        cam = camera_config.cameras.add()
+        cam.position = (
+            android_component_configs_pb2.CameraConfigurationType.FACING_BACK
+        )
+        cam.p1080_support = (
+            android_component_configs_pb2.HalConfiguration.PRESENT
+        )
+
+        self._create_bundle_and_run_media_profile_generation(camera_config)
+
+        output_file = self.output_dir / "media_profiles_test_p1080p.xml"
+        self.assertTrue(output_file.is_file())
+        with open(output_file, "r", encoding="utf-8") as f:
+            content = f.read()
+            # Should have the default 720p
+            self.assertIn('width="1280"', content)
+            self.assertIn('height="720"', content)
+            # And the 1080p added by the flag
+            self.assertIn('width="1920"', content)
+            self.assertIn('height="1080"', content)
 
 
 if __name__ == "__main__":

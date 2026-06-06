@@ -57,10 +57,20 @@ type BolsServiceClient interface {
 	RunMount(ctx context.Context, in *RunMountRequest, opts ...grpc.CallOption) (*RunMountResponse, error)
 	// RunUMount runs the "umount" command on the labstation.
 	RunUMount(ctx context.Context, in *RunUMountRequest, opts ...grpc.CallOption) (*RunUMountResponse, error)
+	// DownloadImageToUSB downloads an image and writes it to a USB drive.
+	DownloadImageToUSB(ctx context.Context, in *DownloadImageToUSBRequest, opts ...grpc.CallOption) (*DownloadImageToUSBResponse, error)
 	// StartServod runs a servod daemon.
 	StartServod(ctx context.Context, in *StartServodRequest, opts ...grpc.CallOption) (*StartServodResponse, error)
 	// StopServod stops the servod daemon.
 	StopServod(ctx context.Context, in *StopServodRequest, opts ...grpc.CallOption) (*StopServodResponse, error)
+	// StartEmptyContainer starts a servod container without running a servod
+	// process. For BOLS services that run servod in a container, this is
+	// useful for maintenance or debugging, such as when updating servo
+	// firmware. If the BOLS service does not use a container, this RPC will do
+	// nothing.
+	// When work in the empty container is complete, users should call StopServod
+	// to clean up and remove the container.
+	StartEmptyContainer(ctx context.Context, in *StartEmptyContainerRequest, opts ...grpc.CallOption) (*StartEmptyContainerResponse, error)
 	// GetServodStatus gets the current status of servod.
 	GetServodStatus(ctx context.Context, in *GetServodStatusRequest, opts ...grpc.CallOption) (*GetServodStatusResponse, error)
 	// HWInitServod calls hwinit of servod.
@@ -77,13 +87,30 @@ type BolsServiceClient interface {
 	EchoServod(ctx context.Context, in *EchoServodRequest, opts ...grpc.CallOption) (*EchoServodResponse, error)
 	// GetServoTopology gets the servo topology.
 	GetServoTopology(ctx context.Context, in *GetServoTopologyRequest, opts ...grpc.CallOption) (*GetServoTopologyResponse, error)
-	// UpdateServoFirmware update the firmware of a servo device.
+	// UpdateServoFirmware updates the firmware of servo devices connected to the
+	// same hub as the servo with the given serial. It can update specific servo
+	// types or all qualified servo types. The firmware channel (stable, dev,
+	// etc.) and whether to force the update can be specified. Note: The servod
+	// process must be stopped before calling this API, as the update will fail if
+	// servod is running.
 	UpdateServoFirmware(ctx context.Context, in *UpdateServoFirmwareRequest, opts ...grpc.CallOption) (*UpdateServoFirmwareResponse, error)
 	// RunFutility run futility tool on labstation.
 	RunFutility(ctx context.Context, in *RunFutilityRequest, opts ...grpc.CallOption) (*RunFutilityResponse, error)
 	// RunFlashEC run EC firmware flashing from the servo.
 	// In most of implementation, it runs flash_ec tool on labstation.
 	RunFlashEC(ctx context.Context, in *RunFlashECRequest, opts ...grpc.CallOption) (*RunFlashECResponse, error)
+	// RunGSCTool run gsctool on labstation.
+	// Example:
+	//  gsctool -n 1002D052-9066B226 -f
+	//  Params: ["-n", "1002D052-9066B226", "-f" ]
+	RunGSCTool(ctx context.Context, in *RunGSCToolRequest, opts ...grpc.CallOption) (*RunGSCToolResponse, error)
+	// RunUARTStressTester runs uart_stress_tester.py on labstation.
+	// uart_stress_tester.py repeats sending a uart console command
+	// to each UART device for a given time, and check if output
+	// has any missing characters.
+	// Example:
+	//  uart_stress_tester.py /dev/ttyUSB2 --time 3600
+	RunUARTStressTester(ctx context.Context, in *RunUARTStressTesterRequest, opts ...grpc.CallOption) (*RunUARTStressTesterResponse, error)
 	GetDolosVersion(ctx context.Context, in *GetDolosVersionRequest, opts ...grpc.CallOption) (*GetDolosVersionResponse, error)
 	// UpdateDolosVersion will update the Dolos version if version does
 	// not match expected one.
@@ -347,6 +374,15 @@ func (c *bolsServiceClient) RunUMount(ctx context.Context, in *RunUMountRequest,
 	return out, nil
 }
 
+func (c *bolsServiceClient) DownloadImageToUSB(ctx context.Context, in *DownloadImageToUSBRequest, opts ...grpc.CallOption) (*DownloadImageToUSBResponse, error) {
+	out := new(DownloadImageToUSBResponse)
+	err := c.cc.Invoke(ctx, "/chromiumos.test.api.bols.BolsService/DownloadImageToUSB", in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 func (c *bolsServiceClient) StartServod(ctx context.Context, in *StartServodRequest, opts ...grpc.CallOption) (*StartServodResponse, error) {
 	out := new(StartServodResponse)
 	err := c.cc.Invoke(ctx, "/chromiumos.test.api.bols.BolsService/StartServod", in, out, opts...)
@@ -359,6 +395,15 @@ func (c *bolsServiceClient) StartServod(ctx context.Context, in *StartServodRequ
 func (c *bolsServiceClient) StopServod(ctx context.Context, in *StopServodRequest, opts ...grpc.CallOption) (*StopServodResponse, error) {
 	out := new(StopServodResponse)
 	err := c.cc.Invoke(ctx, "/chromiumos.test.api.bols.BolsService/StopServod", in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *bolsServiceClient) StartEmptyContainer(ctx context.Context, in *StartEmptyContainerRequest, opts ...grpc.CallOption) (*StartEmptyContainerResponse, error) {
+	out := new(StartEmptyContainerResponse)
+	err := c.cc.Invoke(ctx, "/chromiumos.test.api.bols.BolsService/StartEmptyContainer", in, out, opts...)
 	if err != nil {
 		return nil, err
 	}
@@ -464,6 +509,24 @@ func (c *bolsServiceClient) RunFlashEC(ctx context.Context, in *RunFlashECReques
 	return out, nil
 }
 
+func (c *bolsServiceClient) RunGSCTool(ctx context.Context, in *RunGSCToolRequest, opts ...grpc.CallOption) (*RunGSCToolResponse, error) {
+	out := new(RunGSCToolResponse)
+	err := c.cc.Invoke(ctx, "/chromiumos.test.api.bols.BolsService/RunGSCTool", in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *bolsServiceClient) RunUARTStressTester(ctx context.Context, in *RunUARTStressTesterRequest, opts ...grpc.CallOption) (*RunUARTStressTesterResponse, error) {
+	out := new(RunUARTStressTesterResponse)
+	err := c.cc.Invoke(ctx, "/chromiumos.test.api.bols.BolsService/RunUARTStressTester", in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 func (c *bolsServiceClient) GetDolosVersion(ctx context.Context, in *GetDolosVersionRequest, opts ...grpc.CallOption) (*GetDolosVersionResponse, error) {
 	out := new(GetDolosVersionResponse)
 	err := c.cc.Invoke(ctx, "/chromiumos.test.api.bols.BolsService/GetDolosVersion", in, out, opts...)
@@ -539,10 +602,20 @@ type BolsServiceServer interface {
 	RunMount(context.Context, *RunMountRequest) (*RunMountResponse, error)
 	// RunUMount runs the "umount" command on the labstation.
 	RunUMount(context.Context, *RunUMountRequest) (*RunUMountResponse, error)
+	// DownloadImageToUSB downloads an image and writes it to a USB drive.
+	DownloadImageToUSB(context.Context, *DownloadImageToUSBRequest) (*DownloadImageToUSBResponse, error)
 	// StartServod runs a servod daemon.
 	StartServod(context.Context, *StartServodRequest) (*StartServodResponse, error)
 	// StopServod stops the servod daemon.
 	StopServod(context.Context, *StopServodRequest) (*StopServodResponse, error)
+	// StartEmptyContainer starts a servod container without running a servod
+	// process. For BOLS services that run servod in a container, this is
+	// useful for maintenance or debugging, such as when updating servo
+	// firmware. If the BOLS service does not use a container, this RPC will do
+	// nothing.
+	// When work in the empty container is complete, users should call StopServod
+	// to clean up and remove the container.
+	StartEmptyContainer(context.Context, *StartEmptyContainerRequest) (*StartEmptyContainerResponse, error)
 	// GetServodStatus gets the current status of servod.
 	GetServodStatus(context.Context, *GetServodStatusRequest) (*GetServodStatusResponse, error)
 	// HWInitServod calls hwinit of servod.
@@ -559,13 +632,30 @@ type BolsServiceServer interface {
 	EchoServod(context.Context, *EchoServodRequest) (*EchoServodResponse, error)
 	// GetServoTopology gets the servo topology.
 	GetServoTopology(context.Context, *GetServoTopologyRequest) (*GetServoTopologyResponse, error)
-	// UpdateServoFirmware update the firmware of a servo device.
+	// UpdateServoFirmware updates the firmware of servo devices connected to the
+	// same hub as the servo with the given serial. It can update specific servo
+	// types or all qualified servo types. The firmware channel (stable, dev,
+	// etc.) and whether to force the update can be specified. Note: The servod
+	// process must be stopped before calling this API, as the update will fail if
+	// servod is running.
 	UpdateServoFirmware(context.Context, *UpdateServoFirmwareRequest) (*UpdateServoFirmwareResponse, error)
 	// RunFutility run futility tool on labstation.
 	RunFutility(context.Context, *RunFutilityRequest) (*RunFutilityResponse, error)
 	// RunFlashEC run EC firmware flashing from the servo.
 	// In most of implementation, it runs flash_ec tool on labstation.
 	RunFlashEC(context.Context, *RunFlashECRequest) (*RunFlashECResponse, error)
+	// RunGSCTool run gsctool on labstation.
+	// Example:
+	//  gsctool -n 1002D052-9066B226 -f
+	//  Params: ["-n", "1002D052-9066B226", "-f" ]
+	RunGSCTool(context.Context, *RunGSCToolRequest) (*RunGSCToolResponse, error)
+	// RunUARTStressTester runs uart_stress_tester.py on labstation.
+	// uart_stress_tester.py repeats sending a uart console command
+	// to each UART device for a given time, and check if output
+	// has any missing characters.
+	// Example:
+	//  uart_stress_tester.py /dev/ttyUSB2 --time 3600
+	RunUARTStressTester(context.Context, *RunUARTStressTesterRequest) (*RunUARTStressTesterResponse, error)
 	GetDolosVersion(context.Context, *GetDolosVersionRequest) (*GetDolosVersionResponse, error)
 	// UpdateDolosVersion will update the Dolos version if version does
 	// not match expected one.
@@ -622,11 +712,17 @@ func (UnimplementedBolsServiceServer) RunMount(context.Context, *RunMountRequest
 func (UnimplementedBolsServiceServer) RunUMount(context.Context, *RunUMountRequest) (*RunUMountResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method RunUMount not implemented")
 }
+func (UnimplementedBolsServiceServer) DownloadImageToUSB(context.Context, *DownloadImageToUSBRequest) (*DownloadImageToUSBResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method DownloadImageToUSB not implemented")
+}
 func (UnimplementedBolsServiceServer) StartServod(context.Context, *StartServodRequest) (*StartServodResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method StartServod not implemented")
 }
 func (UnimplementedBolsServiceServer) StopServod(context.Context, *StopServodRequest) (*StopServodResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method StopServod not implemented")
+}
+func (UnimplementedBolsServiceServer) StartEmptyContainer(context.Context, *StartEmptyContainerRequest) (*StartEmptyContainerResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method StartEmptyContainer not implemented")
 }
 func (UnimplementedBolsServiceServer) GetServodStatus(context.Context, *GetServodStatusRequest) (*GetServodStatusResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method GetServodStatus not implemented")
@@ -660,6 +756,12 @@ func (UnimplementedBolsServiceServer) RunFutility(context.Context, *RunFutilityR
 }
 func (UnimplementedBolsServiceServer) RunFlashEC(context.Context, *RunFlashECRequest) (*RunFlashECResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method RunFlashEC not implemented")
+}
+func (UnimplementedBolsServiceServer) RunGSCTool(context.Context, *RunGSCToolRequest) (*RunGSCToolResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method RunGSCTool not implemented")
+}
+func (UnimplementedBolsServiceServer) RunUARTStressTester(context.Context, *RunUARTStressTesterRequest) (*RunUARTStressTesterResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method RunUARTStressTester not implemented")
 }
 func (UnimplementedBolsServiceServer) GetDolosVersion(context.Context, *GetDolosVersionRequest) (*GetDolosVersionResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method GetDolosVersion not implemented")
@@ -962,6 +1064,24 @@ func _BolsService_RunUMount_Handler(srv interface{}, ctx context.Context, dec fu
 	return interceptor(ctx, in, info, handler)
 }
 
+func _BolsService_DownloadImageToUSB_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(DownloadImageToUSBRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(BolsServiceServer).DownloadImageToUSB(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: "/chromiumos.test.api.bols.BolsService/DownloadImageToUSB",
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(BolsServiceServer).DownloadImageToUSB(ctx, req.(*DownloadImageToUSBRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _BolsService_StartServod_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(StartServodRequest)
 	if err := dec(in); err != nil {
@@ -994,6 +1114,24 @@ func _BolsService_StopServod_Handler(srv interface{}, ctx context.Context, dec f
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
 		return srv.(BolsServiceServer).StopServod(ctx, req.(*StopServodRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _BolsService_StartEmptyContainer_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(StartEmptyContainerRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(BolsServiceServer).StartEmptyContainer(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: "/chromiumos.test.api.bols.BolsService/StartEmptyContainer",
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(BolsServiceServer).StartEmptyContainer(ctx, req.(*StartEmptyContainerRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -1196,6 +1334,42 @@ func _BolsService_RunFlashEC_Handler(srv interface{}, ctx context.Context, dec f
 	return interceptor(ctx, in, info, handler)
 }
 
+func _BolsService_RunGSCTool_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(RunGSCToolRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(BolsServiceServer).RunGSCTool(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: "/chromiumos.test.api.bols.BolsService/RunGSCTool",
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(BolsServiceServer).RunGSCTool(ctx, req.(*RunGSCToolRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _BolsService_RunUARTStressTester_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(RunUARTStressTesterRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(BolsServiceServer).RunUARTStressTester(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: "/chromiumos.test.api.bols.BolsService/RunUARTStressTester",
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(BolsServiceServer).RunUARTStressTester(ctx, req.(*RunUARTStressTesterRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _BolsService_GetDolosVersion_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(GetDolosVersionRequest)
 	if err := dec(in); err != nil {
@@ -1312,12 +1486,20 @@ var BolsService_ServiceDesc = grpc.ServiceDesc{
 			Handler:    _BolsService_RunUMount_Handler,
 		},
 		{
+			MethodName: "DownloadImageToUSB",
+			Handler:    _BolsService_DownloadImageToUSB_Handler,
+		},
+		{
 			MethodName: "StartServod",
 			Handler:    _BolsService_StartServod_Handler,
 		},
 		{
 			MethodName: "StopServod",
 			Handler:    _BolsService_StopServod_Handler,
+		},
+		{
+			MethodName: "StartEmptyContainer",
+			Handler:    _BolsService_StartEmptyContainer_Handler,
 		},
 		{
 			MethodName: "GetServodStatus",
@@ -1362,6 +1544,14 @@ var BolsService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "RunFlashEC",
 			Handler:    _BolsService_RunFlashEC_Handler,
+		},
+		{
+			MethodName: "RunGSCTool",
+			Handler:    _BolsService_RunGSCTool_Handler,
+		},
+		{
+			MethodName: "RunUARTStressTester",
+			Handler:    _BolsService_RunUARTStressTester_Handler,
 		},
 		{
 			MethodName: "GetDolosVersion",

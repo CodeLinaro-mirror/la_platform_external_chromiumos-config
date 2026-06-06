@@ -59,6 +59,10 @@ load(
     "@proto//chromiumos/config/api/wifi_config.proto",
     wf_pb = "chromiumos.config.api",
 )
+load(
+    "@proto//chromiumos/storage_path.proto",
+    storage_pb = "chromiumos",
+)
 
 # Needed to load from @proto. Add @unused to silence lint.
 load("//config/util/bindings/proto.star", "protos")
@@ -193,9 +197,13 @@ def _create_fw_payloads_by_names(
         pd_fw_name = None,
         ish_fw_name = None,
         ap_ro_version = None,
+        ap_ro_path = None,
         ap_rw_version = None,
+        ap_rw_path = None,
         ec_ro_version = None,
+        ec_ro_path = None,
         ec_rw_version = None,
+        ec_rw_path = None,
         ec_version = None,
         pd_version = None,
         ish_version = None,
@@ -208,31 +216,55 @@ def _create_fw_payloads_by_names(
     `ec_rw_version`.
     """
     sc_fw_config = fw_pb.FirmwareConfig()
-    if ap_fw_name:
+    if ap_ro_path:
+        sc_fw_config.main_ro_payload = fw_pb.FirmwarePayload(
+            firmware_image_path = storage_pb.StoragePath(path = ap_ro_path),
+            type = _FW_TYPE.MAIN,
+            version = ap_ro_version,
+        )
+    elif ap_fw_name:
         sc_fw_config.main_ro_payload = fw_pb.FirmwarePayload(
             firmware_image_name = ap_fw_name,
             type = _FW_TYPE.MAIN,
             version = ap_ro_version,
         )
-        if ap_rw_version:
-            sc_fw_config.main_rw_payload = fw_pb.FirmwarePayload(
-                firmware_image_name = ap_fw_name,
-                type = _FW_TYPE.MAIN,
-                version = ap_rw_version,
-            )
-    if ec_fw_name or ap_fw_name:
+    if ap_rw_path:
+        sc_fw_config.main_rw_payload = fw_pb.FirmwarePayload(
+            firmware_image_path = storage_pb.StoragePath(path = ap_rw_path),
+            type = _FW_TYPE.MAIN,
+            version = ap_rw_version,
+        )
+    elif ap_fw_name and ap_rw_version:
+        sc_fw_config.main_rw_payload = fw_pb.FirmwarePayload(
+            firmware_image_name = ap_fw_name,
+            type = _FW_TYPE.MAIN,
+            version = ap_rw_version,
+        )
+    if ec_ro_path:
+        sc_fw_config.ec_ro_payload = fw_pb.FirmwarePayload(
+            firmware_image_path = storage_pb.StoragePath(path = ec_ro_path),
+            type = _FW_TYPE.EC,
+            version = ec_ro_version or ec_version,
+        )
+    elif ec_fw_name or ap_fw_name:
         ec_fw_name = ec_fw_name or "%s_EC" % ap_fw_name
         sc_fw_config.ec_ro_payload = fw_pb.FirmwarePayload(
             firmware_image_name = ec_fw_name,
             type = _FW_TYPE.EC,
             version = ec_ro_version or ec_version,
         )
-        if ec_rw_version:
-            sc_fw_config.ec_rw_payload = fw_pb.FirmwarePayload(
-                firmware_image_name = ec_fw_name,
-                type = _FW_TYPE.EC,
-                version = ec_rw_version,
-            )
+    if ec_rw_path:
+        sc_fw_config.ec_rw_payload = fw_pb.FirmwarePayload(
+            firmware_image_path = storage_pb.StoragePath(path = ec_rw_path),
+            type = _FW_TYPE.EC,
+            version = ec_rw_version,
+        )
+    elif (ec_fw_name or ap_fw_name) and ec_rw_version:
+        sc_fw_config.ec_rw_payload = fw_pb.FirmwarePayload(
+            firmware_image_name = ec_fw_name,
+            type = _FW_TYPE.EC,
+            version = ec_rw_version,
+        )
     if pd_fw_name:
         sc_fw_config.pd_ro_payload = fw_pb.FirmwarePayload(
             firmware_image_name = pd_fw_name,
@@ -254,7 +286,7 @@ def _create_fw_payloads_by_names(
 
     sc_fw_config.has_ec_component_manifest = has_ec_component_manifest
 
-    return sc_fw_config if ap_fw_name else None
+    return sc_fw_config if ap_fw_name or ap_ro_path else None
 
 def _create_audio(
         card_name,
@@ -415,16 +447,18 @@ def _create_power(preferences):
     """Builds a PowerConfig proto."""
     return pc_pb.PowerConfig(preferences = preferences)
 
-def _create_resource(ac = None, dc = None):
+def _create_resource(ac = None, dc = None, thermal = None):
     """Builds a ResourceConfig proto.
 
     Args:
         ac: PowerSourcePreferences
         dc: PowerSourcePreferences
+        thermal: ThermalZone
     """
     return resource_pb.ResourceConfig(
         ac = ac,
         dc = dc,
+        thermal = thermal,
     )
 
 def _create_power_source_preference(
@@ -434,7 +468,8 @@ def _create_power_source_preference(
         vm_boot = None,
         borealis_gaming = None,
         arcvm_gaming = None,
-        battery_saver = None):
+        battery_saver = None,
+        thermal_stress = None):
     """Builds a PowerSourcePreferences proto.
 
     Args:
@@ -444,6 +479,8 @@ def _create_power_source_preference(
         vm_boot: PowerPreferences
         borealis_gaming: PowerPreferences
         arcvm_gaming: PowerPreferences
+        battery_saver: PowerPreferences
+        thermal_stress: PowerPreferences
     """
     return resource_pb.ResourceConfig.PowerSourcePreferences(
         default_power_preferences = default,
@@ -453,6 +490,7 @@ def _create_power_source_preference(
         borealis_gaming_power_preferences = borealis_gaming,
         arcvm_gaming_power_preferences = arcvm_gaming,
         battery_saver_power_preferences = battery_saver,
+        thermal_stress_power_preferences = thermal_stress,
     )
 
 def _create_power_preference(governor = None, epp = None, cpu_offline = None, cpufreq_disable_boost = False):
@@ -570,6 +608,20 @@ def _create_cpu_offline_half(min_active_threads = None):
         half = resource_pb.ResourceConfig.CpuOfflineHalf(
             min_active_threads = min_active_threads,
         ),
+    )
+
+def _create_thermal_zone(thermal_type, trip_temp, hysteresis = 0):
+    """Builds a ThermalZone proto.
+
+    Args:
+        thermal_type: string
+        trip_temp: int32
+        hysteresis: uint32
+    """
+    return resource_pb.ResourceConfig.ThermalZone(
+        thermal_type = thermal_type,
+        trip_temp = trip_temp,
+        hysteresis = hysteresis,
     )
 
 def _create_ath10k_power_chain(limit_2g, limit_5g):
@@ -1762,6 +1814,7 @@ sw_config = struct(
     create_cpu_offline_small_core = _create_cpu_offline_small_core,
     create_cpu_offline_smt = _create_cpu_offline_smt,
     create_cpu_offline_half = _create_cpu_offline_half,
+    create_thermal_zone = _create_thermal_zone,
     create_intel_antenna_gain = _create_intel_antenna_gain,
     create_intel_antgain_table = _create_intel_antgain_table,
     create_intel_dsm_enablement_11be_countries = _create_intel_dsm_enablement_11be_countries,

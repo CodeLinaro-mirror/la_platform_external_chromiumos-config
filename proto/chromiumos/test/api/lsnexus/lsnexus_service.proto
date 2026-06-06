@@ -68,6 +68,21 @@ service LSNexusService {
   // RunFlashEC forwards EC firmware flashing request to BOLS.
   // In most of implementation, it runs flash_ec tool on labstation.
   rpc RunFlashEC(RunFlashECRequest) returns (RunFlashECResponse) {}
+
+  // RunGSCTool forwards gsctool request to BOLS.
+  // Example:
+  //  gsctool -n 1002D052-9066B226 -f
+  //  Params: ["-n", "1002D052-9066B226", "-f" ]
+  rpc RunGSCTool(RunGSCToolRequest) returns (RunGSCToolResponse) {}
+
+  // RunUARTStressTester forwards uart_stress_tester.py request to BOLS.
+  // uart_stress_tester.py repeats sending a uart console command
+  // to each UART device for a given time, and check if output
+  // has any missing characters.
+  // Example:
+  //  uart_stress_tester.py /dev/ttyUSB2 --time 3600
+  rpc RunUARTStressTester(RunUARTStressTesterRequest)
+      returns (RunUARTStressTesterResponse) {}
 }
 
 message StartServodRequest {
@@ -231,6 +246,9 @@ message RunFutilityRequest {
   // Example:  "futility gbb --servo_port=9999 --set --flash --flags=0x18".
   // Params ["gbb", "--set",  "--servo_port=9999", "--flash", "--flags=0x18"]
   repeated string params = 1;
+  // If true, the service will not automatically append the --servo_port
+  // argument.
+  bool skip_servo_port = 2;
 }
 
 message RunFutilityResponse {
@@ -247,8 +265,34 @@ message RunFlashECRequest {
   //  Params: ["--chip=chip1", "--image:/tmp/ec.bin", "--port=9999", "--verify",
   //  "--verbose"]
   repeated string params = 1;
+  // If true, the service will not automatically append the --port argument.
+  bool skip_servo_port = 2;
 }
 
 message RunFlashECResponse {
+  OutputStream output = 1;
+}
+
+message RunGSCToolRequest {
+  // List of parameters used at execution.
+  // Example:
+  //  gsctool -n 1002D052-9066B226 -f
+  //  Params: ["-n", "1002D052-9066B226", "-f" ]
+  repeated string params = 1;
+}
+
+message RunGSCToolResponse {
+  OutputStream output = 1;
+}
+
+message RunUARTStressTesterRequest {
+  // List of parameters used at execution.
+  // Example:
+  //  uart_stress_tester.py /dev/ttyUSB2 --time 3600
+  //  Params: ["/dev/ttyUSB2", "--time", "3600"]
+  repeated string params = 1;
+}
+
+message RunUARTStressTesterResponse {
   OutputStream output = 1;
 }
