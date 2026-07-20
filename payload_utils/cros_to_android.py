@@ -146,6 +146,7 @@ def _gen_encoder_profile(resolution, timelapse):
         (640, 480): 3000000,  # 3 Mbps for 480p
         (1280, 720): 8000000,  # 8 Mbps for 720p
         (1920, 1080): 12000000,  # 12 Mbps for 1080p
+        (2560, 1440): 24000000,  # 24 Mbps for 2160p, ref b/514199715
         (3840, 2160): 42000000,  # 42 Mbps for 2160p, ref b/493987913
     }
     width = resolution.width
@@ -156,10 +157,11 @@ def _gen_encoder_profile(resolution, timelapse):
         else default_bitrates.get((width, height), 8000000)
     )
 
+    quality = "qhd" if height == 1440 else str(height) + "p"
     elem = etree.Element(
         "EncoderProfile",
         attrib={
-            "quality": ("timelapse" if timelapse else "") + str(height) + "p",
+            "quality": ("timelapse" if timelapse else "") + quality,
             "fileFormat": "mp4",
             "duration": "60",
         },
@@ -327,6 +329,8 @@ def _generate_media_profiles_xml_string(
 
 def _generate_media_profiles_from_camera_config(
     # pylint: disable=too-many-locals
+    # pylint: disable=too-many-branches
+    # pylint: disable=too-many-statements
     camera_config: android_component_configs_pb2.CameraConfigurationType,
     dtd_path: Optional[pathlib.Path],
 ) -> Optional[bytes]:
@@ -389,6 +393,19 @@ def _generate_media_profiles_from_camera_config(
                 resolution_1080p.width = 1920
                 resolution_1080p.height = 1080
                 resolutions.append(resolution_1080p)
+
+            if (
+                cam.p1440_support
+                == android_component_configs_pb2.HalConfiguration.PRESENT
+            ):
+                logging.info(
+                    "Camera %s has 1440p support, adding 2560x144 resolution.",
+                    cam,
+                )
+                resolution_1440p = camera_config_pb2.Resolution()
+                resolution_1440p.width = 2560
+                resolution_1440p.height = 1440
+                resolutions.append(resolution_1440p)
 
             if (
                 cam.p4k_support
@@ -943,7 +960,7 @@ def _add_camera_entry(
 
 # pylint: disable=too-many-statements
 def _build_mtk_entry(parent, mtk_config) -> None:
-    """Handle WiFiSarConfiguration for MTKConfig case.
+    """Handle WifiConfiguration for MTKConfig case.
 
     Args:
         parent: The parent <HalConfig> XML element.
@@ -1009,7 +1026,7 @@ def _add_wifi_entry(
     design_config: design_pb2.Design.Config,
     sw_config: software_config_pb2.SoftwareConfig,
 ) -> None:
-    """Adds WiFiSarConfiguration to the XML tree for a Design.Config.
+    """Adds WifiConfiguration to the XML tree for a Design.Config.
 
     Args:
         hal_config: The parent <HalConfig> XML element.
@@ -1029,7 +1046,7 @@ def _add_wifi_entry(
     if config_field is not None:
         logging.info("wifi_config is %s", config_field)
 
-        wifi_config_elem = etree.SubElement(hal_config, "WiFiSarConfiguration")
+        wifi_config_elem = etree.SubElement(hal_config, "WifiConfiguration")
         # skipping "ath10k_config" case as it is outdated,
         # will add "qcom" when chip config is ready
         if config_field in ("intel_config", "legacy_intel_config"):
@@ -1468,6 +1485,39 @@ def _add_camera_features(
         )
 
 
+def _add_proximity_features(
+    permissions_elem: etree._Element,
+    proximity: topology_pb2.HardwareFeatures.Proximity,
+) -> None:
+    """Adds proximity features to the permissions XML element."""
+    radio_types = (
+        proximity_config_pb2.ProximityConfig.Location.RadioType.WIFI,
+        proximity_config_pb2.ProximityConfig.Location.RadioType.CELLULAR,
+    )
+    has_sar = False
+    has_proximity = False
+    for prox_conf in proximity.configs:
+        if has_sar and has_proximity:
+            break
+
+        if prox_conf.HasField("semtech_config") and prox_conf.location:
+            for loc in prox_conf.location:
+                if loc.radio_type in radio_types:
+                    has_sar = True
+                else:
+                    has_proximity = True
+        else:
+            has_proximity = True
+
+    if has_sar:
+        _add_feature_element(permissions_elem, "com.google.sensor.sar")
+
+    if has_proximity:
+        _add_feature_element(
+            permissions_elem, "android.hardware.sensor.proximity"
+        )
+
+
 def run_generate_feature_xml(opts: argparse.Namespace) -> None:
     """Handles the 'generate-feature-xml' sub-command logic."""
     # pylint: disable=too-many-branches
@@ -1554,16 +1604,7 @@ def run_generate_feature_xml(opts: argparse.Namespace) -> None:
                     permissions_elem, "android.hardware.sensor.light"
                 )
 
-            if hw_features.proximity.configs:
-                _add_feature_element(
-                    permissions_elem, "android.hardware.sensor.proximity"
-                )
-
-            if any(
-                prox_conf.WhichOneof("config") == "semtech_config"
-                for prox_conf in hw_features.proximity.configs
-            ):
-                _add_feature_element(permissions_elem, "com.google.sensor.sar")
+            _add_proximity_features(permissions_elem, hw_features.proximity)
 
             if hw_features.screen.touch_support == present_enum:
                 _add_feature_element(

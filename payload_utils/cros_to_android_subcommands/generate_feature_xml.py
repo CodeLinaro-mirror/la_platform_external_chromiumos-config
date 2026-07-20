@@ -86,13 +86,13 @@ def _generate_xml_for_camera(
 
 
 def _generate_xml_for_hardware_feature(
-    component_config: android_component_configs_pb2.HardwareFeatureConfigurationType,
+    component_config: android_component_configs_pb2.HardwareFeaturesConfigurationType,
     permissions_elem: etree._Element,
 ):
-    """Generates feature XML content for HardwareFeatureConfiguration.
+    """Generates feature XML content for HardwareFeaturesConfiguration.
 
     Args:
-        component_config: The HardwareFeatureConfigurationType proto.
+        component_config: The HardwareFeaturesConfigurationType proto.
         permissions_elem: The parent permissions element.
     """
     if component_config.form_factor == "CONVERTIBLE":
@@ -191,18 +191,37 @@ def _generate_xml_for_proximity(
         component_config: The ProximityConfigurationType proto.
         permissions_elem: The parent permissions element.
     """
-    _add_feature_element(permissions_elem, "android.hardware.sensor.proximity")
+    has_sar = False
+    has_proximity = True
 
-    if component_config.HasField(
-        "semtech_proximity"
-    ) and component_config.semtech_proximity.HasField("semtech_config"):
+    if component_config.HasField("semtech_proximity"):
+        semtech = component_config.semtech_proximity
+        if semtech.HasField("location"):
+            loc = semtech.location
+            fields = [f.name for f, _ in loc.ListFields()]
+            has_radio = any(
+                f in ("radio_type_wifi", "radio_type_cellular") for f in fields
+            )
+            has_other = any(
+                f not in ("radio_type_wifi", "radio_type_cellular")
+                for f in fields
+            )
+            has_sar = has_radio
+            if has_radio and not has_other:
+                has_proximity = False
+
+    if has_sar:
         _add_feature_element(permissions_elem, "com.google.sensor.sar")
+    if has_proximity:
+        _add_feature_element(
+            permissions_elem, "android.hardware.sensor.proximity"
+        )
 
 
 _COMPONENT_HANDLERS = {
     "CameraConfiguration": _generate_xml_for_camera,
     "FingerprintConfiguration": _generate_xml_for_fingerprint,
-    "HardwareFeatureConfiguration": _generate_xml_for_hardware_feature,
+    "HardwareFeaturesConfiguration": _generate_xml_for_hardware_feature,
     "AccelerometerConfiguration": _generate_xml_for_accelerometer,
     "GyroscopeConfiguration": _generate_xml_for_gyroscope,
     "LightSensorConfiguration": _generate_xml_for_lightsensor,
