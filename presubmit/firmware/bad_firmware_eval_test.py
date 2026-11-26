@@ -1,0 +1,139 @@
+# Copyright 2026 The ChromiumOS Authors
+# Use of this source code is governed by a BSD-style license that can be
+# found in the LICENSE file.
+
+"""Unit tests for bad_firmware_eval."""
+
+from __future__ import annotations
+
+import pathlib
+import unittest
+from unittest import mock
+
+from presubmit.firmware import bad_firmware_eval
+from presubmit.firmware import bad_firmware_models
+
+
+class _FakeOutputApi:
+    """Minimal OutputApi double capturing error and notify calls."""
+
+    @staticmethod
+    def PresubmitError(  # pylint: disable=invalid-name
+        message: str,
+    ) -> tuple[str, str]:
+        """Creates an error tuple."""
+        return ("ERROR", message)
+
+    @staticmethod
+    def PresubmitNotifyResult(  # pylint: disable=invalid-name
+        message: str,
+    ) -> tuple[str, str]:
+        """Creates a notify tuple."""
+        return ("NOTIFY", message)
+
+
+def _make_slot(
+    slot_kind: str, patch: int, targets: tuple[str, ...] = ()
+) -> bad_firmware_models.PinnedSlot:
+    """Constructs a test PinnedSlot for brya/aviko."""
+    version = bad_firmware_models.FirmwareVersion(14505, 885, patch)
+    return bad_firmware_models.PinnedSlot(
+        "aviko", "brya", slot_kind, version, pathlib.Path("a.txtpb"), targets
+    )
+
+
+class BadFirmwareEvalTest(unittest.TestCase):
+    """Tests slot diffing and BLOCK/WARN evaluation."""
+
+    def test_given_unchanged_and_changed_slots_when_diffed_then_keeps_changed(
+        self,
+    ) -> None:
+        """Verifies diff_pinned_slots omits unchanged slots and SKUs."""
+        ro_slot = _make_slot("ap-ro", 0)
+        sku1_rw = _make_slot("ap-rw", 10)
+        sku2_old_rw = _make_slot("ap-rw", 20)
+        sku2_new_rw = _make_slot("ap-rw", 30)
+        self.assertEqual(
+            bad_firmware_eval.diff_pinned_slots(
+                (ro_slot, sku1_rw, sku2_old_rw),
+                (ro_slot, sku1_rw, sku2_new_rw),
+            ),
+            (sku2_new_rw,),
+        )
+
+    def test_given_block_and_warn_records_when_evaluated_then_formats_messages(
+        self,
+    ) -> None:
+        """Verifies BLOCK and WARN formatting with force override."""
+        pinned_slot = _make_slot("ap-rw", 157, targets=("skolas", "aviko"))
+        first_version = bad_firmware_models.FirmwareVersion(14505, 885, 0)
+        last_version = bad_firmware_models.FirmwareVersion(14505, 885, 200)
+        records = (
+            bad_firmware_models.BadFirmwareRecord(
+                1,
+                549841408,
+                "Broken PDC",
+                "BLOCK",
+                "brya",
+                "skolas",
+                "ap-rw",
+                "",
+                first_version,
+                last_version,
+            ),
+            bad_firmware_models.BadFirmwareRecord(
+                2,
+                571108605,
+                "Minor warning",
+                "WARN",
+                "brya",
+                "",
+                "ap",
+                "",
+                first_version,
+            ),
+        )
+        unforced = bad_firmware_eval.evaluate_pinned_slots(
+            (pinned_slot,), records, force=False
+        )
+        self.assertEqual(len(unforced.blocked_messages), 1)
+        self.assertIn(
+            "https://issuetracker.google.com/issues/549841408",
+            unforced.blocked_messages[0],
+        )
+        self.assertNotIn("Force-Bad-Firmware", unforced.blocked_messages[0])
+        self.assertEqual(len(unforced.warning_messages), 1)
+
+        forced = bad_firmware_eval.evaluate_pinned_slots(
+            (pinned_slot,), records, force=True
+        )
+        self.assertEqual(forced.blocked_messages, ())
+        self.assertEqual(len(forced.warning_messages), 2)
+
+    @mock.patch.dict("os.environ", {"LUCI_CONTEXT": ""}, clear=False)
+    def test_given_local_env_when_spanner_unavailable_then_returns_notify(
+        self,
+    ) -> None:
+        """Verifies local Spanner failure returns non-prompting notify."""
+        results = bad_firmware_eval.format_spanner_unavailable_results(
+            _FakeOutputApi(), OSError("403")
+        )
+        self.assertEqual(len(results), 1)
+        self.assertEqual(results[0][0], "NOTIFY")
+
+    @mock.patch.dict(
+        "os.environ", {"LUCI_CONTEXT": "/tmp/luci.json"}, clear=False
+    )
+    def test_given_luci_env_when_spanner_unavailable_then_returns_error(
+        self,
+    ) -> None:
+        """Verifies CQ Spanner failure fails closed with PresubmitError."""
+        results = bad_firmware_eval.format_spanner_unavailable_results(
+            _FakeOutputApi(), OSError("500")
+        )
+        self.assertEqual(len(results), 1)
+        self.assertEqual(results[0][0], "ERROR")
+
+
+if __name__ == "__main__":
+    unittest.main()
