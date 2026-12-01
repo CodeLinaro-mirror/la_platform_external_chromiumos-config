@@ -35,7 +35,7 @@ message Dut {
   // Chrome OS specific DUT details
   // Populated by and should be kept in sync with UFS adapter in:
   // https://source.chromium.org/chromium/infra/infra/+/main:go/src/infra/cros/cmd/labservice/internal/ufs/ufs.go
-  // NEXT TAG: 26
+  // NEXT TAG: 27
   message ChromeOS {
     // Unique identifiers around the device's hardware, manufacturing, and brand
     // configuration.
@@ -49,6 +49,10 @@ message Dut {
 
     DutModel dut_model = 14;
     Servo servo = 4;
+    // Primary Chameleon device attached to the DUT. `chameleons = 26` is
+    // preferred.
+    // TODO(b/477391417): Retire `chameleon = 5` (mark deprecated, then
+    // `reserved 5`) once dual-write and reader migration finish.
     Chameleon chameleon = 5;
     RPM rpm = 6;
     repeated ExternalCamera external_cameras = 7;
@@ -70,6 +74,10 @@ message Dut {
     HumanMotionRobot hmr = 24;
     // Power subrail config file
     string subrail_config = 25;
+    // All Chameleon devices attached to the DUT. Preferred over `chameleon`
+    // for multi-chameleon testbeds; `chameleon` remains populated with the
+    // primary chameleon for backward compatibility.
+    repeated Chameleon chameleons = 26;
 
     reserved 1;
   }

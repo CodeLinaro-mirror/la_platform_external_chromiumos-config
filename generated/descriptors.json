@@ -22967,6 +22967,14 @@
                   "name": "subrail_config",
                   "number": 25,
                   "type": "TYPE_STRING"
+                },
+                {
+                  "jsonName": "chameleons",
+                  "label": "LABEL_REPEATED",
+                  "name": "chameleons",
+                  "number": 26,
+                  "type": "TYPE_MESSAGE",
+                  "typeName": ".chromiumos.test.lab.api.Chameleon"
                 }
               ],
               "name": "ChromeOS",
