@@ -11,7 +11,7 @@ class CrosDddServiceStub(object):
     max_evaluated_combinations (or --max-evaluated-combinations) during
     flattening; BadRequest/ErrorInfo reports group_id, count reached, limit
     and subcategory-product upper bound. Do not retry unchanged.
-    UNAVAILABLE: the inventory (BigQuery) or a Swarming count couldn't be
+    UNAVAILABLE: the inventory (BigQuery) or live DUT availability couldn't be
     read. Nothing partial is returned. Retry with backoff.
     UNIMPLEMENTED: SelectEqcTargets is not implemented yet.
     """
@@ -40,7 +40,7 @@ class CrosDddServiceServicer(object):
     max_evaluated_combinations (or --max-evaluated-combinations) during
     flattening; BadRequest/ErrorInfo reports group_id, count reached, limit
     and subcategory-product upper bound. Do not retry unchanged.
-    UNAVAILABLE: the inventory (BigQuery) or a Swarming count couldn't be
+    UNAVAILABLE: the inventory (BigQuery) or live DUT availability couldn't be
     read. Nothing partial is returned. Retry with backoff.
     UNIMPLEMENTED: SelectEqcTargets is not implemented yet.
     """
@@ -48,7 +48,7 @@ class CrosDddServiceServicer(object):
     def SolveExpression(self, request, context):
         """EqC partitioning only: solves one or more 3D variant-category groups and
         returns every resulting EqC, all matching base-image targets, and counts.
-        Never picks a winner and never calls Swarming.
+        Never picks a winner and never checks live DUT availability.
         """
         context.set_code(grpc.StatusCode.UNIMPLEMENTED)
         context.set_details('Method not implemented!')
@@ -56,9 +56,11 @@ class CrosDddServiceServicer(object):
 
     def SelectEqcTargets(self, request, context):
         """Greedy middle_out target selection: solves one or more groups, keeps
-        candidate targets, checks live Swarming availability, picks a compact set
-        of representative (board, model, HWID) targets across groups, and composes
-        proxied_to per covered EqC.
+        candidate targets, checks live DUT availability, picks a compact set of
+        representative (board, model, HWID) targets across groups, and composes
+        proxied_to per covered EqC. When pre_solved_targets is set, skips the
+        solver, validates fail-closed against groups and candidate_targets, checks
+        live DUT availability, and echoes the validated targets.
         """
         context.set_code(grpc.StatusCode.UNIMPLEMENTED)
         context.set_details('Method not implemented!')
@@ -90,7 +92,7 @@ class CrosDddService(object):
     max_evaluated_combinations (or --max-evaluated-combinations) during
     flattening; BadRequest/ErrorInfo reports group_id, count reached, limit
     and subcategory-product upper bound. Do not retry unchanged.
-    UNAVAILABLE: the inventory (BigQuery) or a Swarming count couldn't be
+    UNAVAILABLE: the inventory (BigQuery) or live DUT availability couldn't be
     read. Nothing partial is returned. Retry with backoff.
     UNIMPLEMENTED: SelectEqcTargets is not implemented yet.
     """

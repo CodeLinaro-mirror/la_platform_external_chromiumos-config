@@ -24,12 +24,14 @@ const _ = grpc.SupportPackageIsVersion7
 type CrosDddServiceClient interface {
 	// EqC partitioning only: solves one or more 3D variant-category groups and
 	// returns every resulting EqC, all matching base-image targets, and counts.
-	// Never picks a winner and never calls Swarming.
+	// Never picks a winner and never checks live DUT availability.
 	SolveExpression(ctx context.Context, in *SolveExpressionRequest, opts ...grpc.CallOption) (*SolveExpressionResponse, error)
 	// Greedy middle_out target selection: solves one or more groups, keeps
-	// candidate targets, checks live Swarming availability, picks a compact set
-	// of representative (board, model, HWID) targets across groups, and composes
-	// proxied_to per covered EqC.
+	// candidate targets, checks live DUT availability, picks a compact set of
+	// representative (board, model, HWID) targets across groups, and composes
+	// proxied_to per covered EqC. When pre_solved_targets is set, skips the
+	// solver, validates fail-closed against groups and candidate_targets, checks
+	// live DUT availability, and echoes the validated targets.
 	SelectEqcTargets(ctx context.Context, in *SelectEqcTargetsRequest, opts ...grpc.CallOption) (*SelectEqcTargetsResponse, error)
 }
 
@@ -65,12 +67,14 @@ func (c *crosDddServiceClient) SelectEqcTargets(ctx context.Context, in *SelectE
 type CrosDddServiceServer interface {
 	// EqC partitioning only: solves one or more 3D variant-category groups and
 	// returns every resulting EqC, all matching base-image targets, and counts.
-	// Never picks a winner and never calls Swarming.
+	// Never picks a winner and never checks live DUT availability.
 	SolveExpression(context.Context, *SolveExpressionRequest) (*SolveExpressionResponse, error)
 	// Greedy middle_out target selection: solves one or more groups, keeps
-	// candidate targets, checks live Swarming availability, picks a compact set
-	// of representative (board, model, HWID) targets across groups, and composes
-	// proxied_to per covered EqC.
+	// candidate targets, checks live DUT availability, picks a compact set of
+	// representative (board, model, HWID) targets across groups, and composes
+	// proxied_to per covered EqC. When pre_solved_targets is set, skips the
+	// solver, validates fail-closed against groups and candidate_targets, checks
+	// live DUT availability, and echoes the validated targets.
 	SelectEqcTargets(context.Context, *SelectEqcTargetsRequest) (*SelectEqcTargetsResponse, error)
 }
 

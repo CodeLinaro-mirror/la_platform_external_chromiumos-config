@@ -16,19 +16,21 @@ option java_outer_classname = "CrosDddServiceOuterClass";
 //     max_evaluated_combinations (or --max-evaluated-combinations) during
 //     flattening; BadRequest/ErrorInfo reports group_id, count reached, limit
 //     and subcategory-product upper bound. Do not retry unchanged.
-//   UNAVAILABLE: the inventory (BigQuery) or a Swarming count couldn't be
+//   UNAVAILABLE: the inventory (BigQuery) or live DUT availability couldn't be
 //     read. Nothing partial is returned. Retry with backoff.
 //   UNIMPLEMENTED: SelectEqcTargets is not implemented yet.
 service CrosDddService {
   // EqC partitioning only: solves one or more 3D variant-category groups and
   // returns every resulting EqC, all matching base-image targets, and counts.
-  // Never picks a winner and never calls Swarming.
+  // Never picks a winner and never checks live DUT availability.
   rpc SolveExpression(SolveExpressionRequest) returns (SolveExpressionResponse);
 
   // Greedy middle_out target selection: solves one or more groups, keeps
-  // candidate targets, checks live Swarming availability, picks a compact set
-  // of representative (board, model, HWID) targets across groups, and composes
-  // proxied_to per covered EqC.
+  // candidate targets, checks live DUT availability, picks a compact set of
+  // representative (board, model, HWID) targets across groups, and composes
+  // proxied_to per covered EqC. When pre_solved_targets is set, skips the
+  // solver, validates fail-closed against groups and candidate_targets, checks
+  // live DUT availability, and echoes the validated targets.
   rpc SelectEqcTargets(SelectEqcTargetsRequest)
       returns (SelectEqcTargetsResponse);
 }
@@ -98,6 +100,49 @@ message SelectEqcTargetsRequest {
   int64 max_evaluated_combinations = 5;
   // Optional: caller correlation ID, written to the service logs.
   string request_id = 6;
+  // Optional pre-solved targets for reruns that must keep their original
+  // hardware pick and EqC attribution. When non-empty, SelectEqcTargets skips
+  // the solver and pool inventory load and runs in validation/echo mode:
+  //   - Validation (fail-closed INVALID_ARGUMENT): pool, groups (including
+  //     dependencies), negative requests_per_eqc (request or group), and
+  //     negative max_evaluated_combinations are still validated, though
+  //     requests_per_eqc and max_evaluated_combinations are otherwise unused.
+  //     candidate_targets must be non-empty, and every CandidateTarget must
+  //     specify non-empty board and model (board-only wildcards are rejected
+  //     because pool inventory is not loaded). Each pre-solved target must set
+  //     board, model, selected_hwid, and non-empty covered_eqcs; match an
+  //     exact (board, model) entry in candidate_targets (including
+  //     build_target when set on both); and have valid "<key>:<value>"
+  //     swarming_labels (same syntax and normalization rule as
+  //     ExpressionGroup.dependencies). Each CoveredEqc must reference a
+  //     group_id in groups, have non-empty eqc_class.eqc_hash and
+  //     eqc_class.eqc_category_expression == group.variant_category, and every
+  //     comma-separated proxied_to entry (when non-empty) must be a valid
+  //     "<device_name>.<product_name>" for a different candidate in
+  //     candidate_targets (no duplicates or empty entries).
+  //   - Echoed vs. normalized/replaced fields: must_pin_hwid and the remaining
+  //     CoveredEqc fields (eqc_name, eqc_dimensions, targets, target_in_eqc,
+  //     validated proxied_to) are trusted from the authenticated caller and
+  //     echoed unchanged without recomputation. SelectedTarget.swarming_labels
+  //     is normalized with the ExpressionGroup.dependencies rule ("label-"
+  //     prefix for keys other than "label-*", "dut_name", and "drone") and
+  //     merged with the normalized dependencies of its referenced groups
+  //     (sorted, deduplicated). build_target is populated from the matching
+  //     CandidateTarget if omitted on input. Input free_dut_count and
+  //     total_dut_count are ignored and replaced with fresh live counts.
+  //   - Live availability & skips: checks live DUT availability in pool using
+  //     (board, model, selected_hwid) plus the normalized, merged
+  //     swarming_labels above. Targets with total_dut_count == 0 are omitted
+  //     from selected_targets. A covered (group_id, eqc_hash) is reported once
+  //     in skipped_classes with SKIP_REASON_NO_DUTS_IN_LAB only if no
+  //     surviving pre-solved target covers it.
+  //   - Stats & metadata: group_stats has one entry per input group with
+  //     evaluated_combination_count = 0, solution_cache_hit = false, and
+  //     matched_class_count equal to the count of distinct non-empty
+  //     eqc_hashes referenced for that group across pre_solved_targets (before
+  //     availability skips). ResponseMetadata.inventory_load_time is unset;
+  //     availability_time is the snapshot load time.
+  repeated SelectedTarget pre_solved_targets = 7;
 }
 
 message SelectEqcTargetsResponse {
@@ -192,10 +237,11 @@ message SelectedTarget {
   // a caller that schedules by model must constrain the run to selected_hwid
   // (or the intersection of target_in_eqc.hwids across bundled EqCs).
   bool must_pin_hwid = 5;
-  // 2-minute-cached Swarming bot counts for this target at selection time,
-  // before this request's own assignHardware-style local decrements. Lets
-  // callers distinguish a free-DUT pick (free_dut_count > 0) from the
-  // busy-lab fallback that queues on deployed fleet size (free_dut_count == 0).
+  // Cached live DUT counts (from the Device Manager availability snapshot) for
+  // this target at selection or validation time, before this request's own
+  // assignHardware-style local decrements. Lets callers distinguish a free-DUT
+  // pick (free_dut_count > 0) from the busy-lab fallback that queues on
+  // deployed fleet size (free_dut_count == 0).
   int32 free_dut_count = 6;
   int32 total_dut_count = 7;
   // Every (group_id, EqC) represented by this target.
@@ -226,7 +272,7 @@ message CoveredEqc {
 enum SkipReason {
   SKIP_REASON_UNSPECIFIED = 0;
   SKIP_REASON_NO_CANDIDATE_TARGET = 1;  // No candidate target is in the EqC.
-  SKIP_REASON_NO_DUTS_IN_LAB = 2;  // Swarming has 0 DUTs for the candidates.
+  SKIP_REASON_NO_DUTS_IN_LAB = 2;  // 0 active DUTs in the lab for candidates.
 }
 
 message SkippedEqcClass {
@@ -299,8 +345,9 @@ message ResponseMetadata {
   //     longer (up to 12h old) while a background refresh runs.
   //   - static-only requests with raw hardware descriptors: the hardware
   //     descriptor dataset load time.
-  //   - static-only requests with only classic HWIDs: unset.
+  //   - static-only requests with only classic HWIDs, and SelectEqcTargets
+  //     pre_solved_targets requests (which skip pool inventory): unset.
   google.protobuf.Timestamp inventory_load_time = 2;
-  // SelectEqcTargets only: time of the oldest Swarming count used.
+  // SelectEqcTargets only: load time of the availability snapshot used.
   google.protobuf.Timestamp availability_time = 3;
 }
