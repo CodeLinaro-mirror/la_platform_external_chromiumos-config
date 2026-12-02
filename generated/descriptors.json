@@ -37668,6 +37668,13 @@
               "name": "csme_rw_version",
               "number": 8,
               "type": "TYPE_STRING"
+            },
+            {
+              "jsonName": "ishVersion",
+              "label": "LABEL_OPTIONAL",
+              "name": "ish_version",
+              "number": 9,
+              "type": "TYPE_STRING"
             }
           ],
           "name": "FirmwareProvisionResponse",

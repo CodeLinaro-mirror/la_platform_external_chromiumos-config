@@ -26,8 +26,8 @@ message FirmwareProvisionInstallMetadata {
   // them individually over futility.
   // ec_ro over Servo is flashed using flash_ec.
   //
-  // FirmwareConfig is also used by boxter, so we probably shouldn't add anything to it.
-  // Add new fields below instead.
+  // FirmwareConfig is also used by boxter, so we probably shouldn't add
+  // anything to it. Add new fields below instead.
   chromiumos.build.api.FirmwareConfig firmware_config = 1;
 
   enum OperatingSystem {
@@ -70,4 +70,9 @@ message FirmwareProvisionResponse {
   map<int32, PDCFirmwareVersion> pdc_firmware_versions = 6;
   string csme_ro_version = 7;
   string csme_rw_version = 8;
+
+  // Active Intel ISH firmware version read from the DUT
+  // (`ectool --name=cros_ish version`). Empty if the DUT has no ISH or the
+  // version could not be read.
+  string ish_version = 9;
 }
