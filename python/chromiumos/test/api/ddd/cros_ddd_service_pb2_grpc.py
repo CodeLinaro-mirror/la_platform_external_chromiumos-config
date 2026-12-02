@@ -7,13 +7,16 @@ from chromiumos.test.api.ddd import cros_ddd_service_pb2 as chromiumos_dot_test_
 
 class CrosDddServiceStub(object):
     """Errors (both RPCs, all-or-nothing across groups):
-    INVALID_ARGUMENT: malformed request/group/group_id, or a group exceeded
+    INVALID_ARGUMENT: malformed request/group/group_id, requests_per_eqc > 10,
+    conflicting CandidateTarget build_targets, or a group exceeded
     max_evaluated_combinations (or --max-evaluated-combinations) during
     flattening; BadRequest/ErrorInfo reports group_id, count reached, limit
     and subcategory-product upper bound. Do not retry unchanged.
     UNAVAILABLE: the inventory (BigQuery) or live DUT availability couldn't be
     read. Nothing partial is returned. Retry with backoff.
-    UNIMPLEMENTED: SelectEqcTargets is not implemented yet.
+    UNIMPLEMENTED: optional features not yet enabled on the serving revision
+    (for example, SelectEqcTargets with non-empty pre_solved_targets until
+    validation/echo mode lands).
     """
 
     def __init__(self, channel):
@@ -36,13 +39,16 @@ class CrosDddServiceStub(object):
 
 class CrosDddServiceServicer(object):
     """Errors (both RPCs, all-or-nothing across groups):
-    INVALID_ARGUMENT: malformed request/group/group_id, or a group exceeded
+    INVALID_ARGUMENT: malformed request/group/group_id, requests_per_eqc > 10,
+    conflicting CandidateTarget build_targets, or a group exceeded
     max_evaluated_combinations (or --max-evaluated-combinations) during
     flattening; BadRequest/ErrorInfo reports group_id, count reached, limit
     and subcategory-product upper bound. Do not retry unchanged.
     UNAVAILABLE: the inventory (BigQuery) or live DUT availability couldn't be
     read. Nothing partial is returned. Retry with backoff.
-    UNIMPLEMENTED: SelectEqcTargets is not implemented yet.
+    UNIMPLEMENTED: optional features not yet enabled on the serving revision
+    (for example, SelectEqcTargets with non-empty pre_solved_targets until
+    validation/echo mode lands).
     """
 
     def SolveExpression(self, request, context):
@@ -55,12 +61,14 @@ class CrosDddServiceServicer(object):
         raise NotImplementedError('Method not implemented!')
 
     def SelectEqcTargets(self, request, context):
-        """Greedy middle_out target selection: solves one or more groups, keeps
-        candidate targets, checks live DUT availability, picks a compact set of
-        representative (board, model, HWID) targets across groups, and composes
-        proxied_to per covered EqC. When pre_solved_targets is set, skips the
-        solver, validates fail-closed against groups and candidate_targets, checks
-        live DUT availability, and echoes the validated targets.
+        """Deterministic greedy target selection modeled on CTPv2 middle_out: solves
+        one or more groups, keeps candidate targets, checks live DUT availability,
+        picks a compact set of representative (board, model, HWID) targets across
+        groups, deduplicates EqC definitions into SelectEqcTargetsResponse
+        .eqc_classes, and composes proxied_to per covered EqC. When
+        pre_solved_targets is set, skips the solver, validates fail-closed against
+        groups and candidate_targets, checks live DUT availability, and echoes the
+        validated targets.
         """
         context.set_code(grpc.StatusCode.UNIMPLEMENTED)
         context.set_details('Method not implemented!')
@@ -88,13 +96,16 @@ def add_CrosDddServiceServicer_to_server(servicer, server):
  # This class is part of an EXPERIMENTAL API.
 class CrosDddService(object):
     """Errors (both RPCs, all-or-nothing across groups):
-    INVALID_ARGUMENT: malformed request/group/group_id, or a group exceeded
+    INVALID_ARGUMENT: malformed request/group/group_id, requests_per_eqc > 10,
+    conflicting CandidateTarget build_targets, or a group exceeded
     max_evaluated_combinations (or --max-evaluated-combinations) during
     flattening; BadRequest/ErrorInfo reports group_id, count reached, limit
     and subcategory-product upper bound. Do not retry unchanged.
     UNAVAILABLE: the inventory (BigQuery) or live DUT availability couldn't be
     read. Nothing partial is returned. Retry with backoff.
-    UNIMPLEMENTED: SelectEqcTargets is not implemented yet.
+    UNIMPLEMENTED: optional features not yet enabled on the serving revision
+    (for example, SelectEqcTargets with non-empty pre_solved_targets until
+    validation/echo mode lands).
     """
 
     @staticmethod

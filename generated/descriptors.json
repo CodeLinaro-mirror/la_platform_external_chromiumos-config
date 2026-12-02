@@ -34938,9 +34938,42 @@
               "number": 7,
               "type": "TYPE_MESSAGE",
               "typeName": ".chromiumos.test.api.ddd.SelectedTarget"
+            },
+            {
+              "jsonName": "preSolvedEqcClasses",
+              "label": "LABEL_REPEATED",
+              "name": "pre_solved_eqc_classes",
+              "number": 8,
+              "type": "TYPE_MESSAGE",
+              "typeName": ".chromiumos.test.api.ddd.SelectEqcTargetsRequest.PreSolvedEqcClassesEntry"
             }
           ],
-          "name": "SelectEqcTargetsRequest"
+          "name": "SelectEqcTargetsRequest",
+          "nestedType": [
+            {
+              "field": [
+                {
+                  "jsonName": "key",
+                  "label": "LABEL_OPTIONAL",
+                  "name": "key",
+                  "number": 1,
+                  "type": "TYPE_STRING"
+                },
+                {
+                  "jsonName": "value",
+                  "label": "LABEL_OPTIONAL",
+                  "name": "value",
+                  "number": 2,
+                  "type": "TYPE_MESSAGE",
+                  "typeName": ".chromiumos.test.api.ddd.EqcClass"
+                }
+              ],
+              "name": "PreSolvedEqcClassesEntry",
+              "options": {
+                "mapEntry": true
+              }
+            }
+          ]
         },
         {
           "field": [
@@ -34975,9 +35008,42 @@
               "number": 4,
               "type": "TYPE_MESSAGE",
               "typeName": ".chromiumos.test.api.ddd.ResponseMetadata"
+            },
+            {
+              "jsonName": "eqcClasses",
+              "label": "LABEL_REPEATED",
+              "name": "eqc_classes",
+              "number": 5,
+              "type": "TYPE_MESSAGE",
+              "typeName": ".chromiumos.test.api.ddd.SelectEqcTargetsResponse.EqcClassesEntry"
             }
           ],
-          "name": "SelectEqcTargetsResponse"
+          "name": "SelectEqcTargetsResponse",
+          "nestedType": [
+            {
+              "field": [
+                {
+                  "jsonName": "key",
+                  "label": "LABEL_OPTIONAL",
+                  "name": "key",
+                  "number": 1,
+                  "type": "TYPE_STRING"
+                },
+                {
+                  "jsonName": "value",
+                  "label": "LABEL_OPTIONAL",
+                  "name": "value",
+                  "number": 2,
+                  "type": "TYPE_MESSAGE",
+                  "typeName": ".chromiumos.test.api.ddd.EqcClass"
+                }
+              ],
+              "name": "EqcClassesEntry",
+              "options": {
+                "mapEntry": true
+              }
+            }
+          ]
         },
         {
           "field": [
@@ -35188,6 +35254,9 @@
               "label": "LABEL_OPTIONAL",
               "name": "eqc_class",
               "number": 2,
+              "options": {
+                "deprecated": true
+              },
               "type": "TYPE_MESSAGE",
               "typeName": ".chromiumos.test.api.ddd.EqcClass"
             },
@@ -35204,6 +35273,13 @@
               "label": "LABEL_OPTIONAL",
               "name": "proxied_to",
               "number": 4,
+              "type": "TYPE_STRING"
+            },
+            {
+              "jsonName": "eqcHash",
+              "label": "LABEL_OPTIONAL",
+              "name": "eqc_hash",
+              "number": 5,
               "type": "TYPE_STRING"
             }
           ],
@@ -35223,6 +35299,9 @@
               "label": "LABEL_OPTIONAL",
               "name": "eqc_class",
               "number": 2,
+              "options": {
+                "deprecated": true
+              },
               "type": "TYPE_MESSAGE",
               "typeName": ".chromiumos.test.api.ddd.EqcClass"
             },
@@ -35239,6 +35318,13 @@
               "label": "LABEL_OPTIONAL",
               "name": "details",
               "number": 4,
+              "type": "TYPE_STRING"
+            },
+            {
+              "jsonName": "eqcHash",
+              "label": "LABEL_OPTIONAL",
+              "name": "eqc_hash",
+              "number": 5,
               "type": "TYPE_STRING"
             }
           ],

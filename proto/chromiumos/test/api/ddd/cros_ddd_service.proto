@@ -12,25 +12,30 @@ option go_package = "go.chromium.org/chromiumos/config/go/test/api/ddd";
 option java_outer_classname = "CrosDddServiceOuterClass";
 
 // Errors (both RPCs, all-or-nothing across groups):
-//   INVALID_ARGUMENT: malformed request/group/group_id, or a group exceeded
+//   INVALID_ARGUMENT: malformed request/group/group_id, requests_per_eqc > 10,
+//     conflicting CandidateTarget build_targets, or a group exceeded
 //     max_evaluated_combinations (or --max-evaluated-combinations) during
 //     flattening; BadRequest/ErrorInfo reports group_id, count reached, limit
 //     and subcategory-product upper bound. Do not retry unchanged.
 //   UNAVAILABLE: the inventory (BigQuery) or live DUT availability couldn't be
 //     read. Nothing partial is returned. Retry with backoff.
-//   UNIMPLEMENTED: SelectEqcTargets is not implemented yet.
+//   UNIMPLEMENTED: optional features not yet enabled on the serving revision
+//     (for example, SelectEqcTargets with non-empty pre_solved_targets until
+//     validation/echo mode lands).
 service CrosDddService {
   // EqC partitioning only: solves one or more 3D variant-category groups and
   // returns every resulting EqC, all matching base-image targets, and counts.
   // Never picks a winner and never checks live DUT availability.
   rpc SolveExpression(SolveExpressionRequest) returns (SolveExpressionResponse);
 
-  // Greedy middle_out target selection: solves one or more groups, keeps
-  // candidate targets, checks live DUT availability, picks a compact set of
-  // representative (board, model, HWID) targets across groups, and composes
-  // proxied_to per covered EqC. When pre_solved_targets is set, skips the
-  // solver, validates fail-closed against groups and candidate_targets, checks
-  // live DUT availability, and echoes the validated targets.
+  // Deterministic greedy target selection modeled on CTPv2 middle_out: solves
+  // one or more groups, keeps candidate targets, checks live DUT availability,
+  // picks a compact set of representative (board, model, HWID) targets across
+  // groups, deduplicates EqC definitions into SelectEqcTargetsResponse
+  // .eqc_classes, and composes proxied_to per covered EqC. When
+  // pre_solved_targets is set, skips the solver, validates fail-closed against
+  // groups and candidate_targets, checks live DUT availability, and echoes the
+  // validated targets.
   rpc SelectEqcTargets(SelectEqcTargetsRequest)
       returns (SelectEqcTargetsResponse);
 }
@@ -89,9 +94,12 @@ message SelectEqcTargetsRequest {
   // with this list. Empty = every target in the pool is a candidate.
   repeated CandidateTarget candidate_targets = 3;
   // Default targets to pick per EqC when ExpressionGroup.requests_per_eqc is
-  // 0 (default 1; negative values return INVALID_ARGUMENT). When > 1,
-  // distinct (board, model) targets are preferred before distinct HWIDs of
-  // the same model.
+  // 0 (default 1; max 10, matching CTPv2 middle_out maxIterations; values < 0
+  // or > 10 return INVALID_ARGUMENT). When > 1, distinct (board, model)
+  // targets are preferred before distinct HWIDs of the same model. When fewer
+  // distinct viable targets exist in the lab than requested, returns all
+  // distinct viable targets (partial coverage) without re-assigning an
+  // already-selected target.
   int32 requests_per_eqc = 4;
   // Optional cap on candidate combinations evaluated during flattening per
   // group (0 = server flag ceiling; positive values above the server ceiling
@@ -104,32 +112,41 @@ message SelectEqcTargetsRequest {
   // hardware pick and EqC attribution. When non-empty, SelectEqcTargets skips
   // the solver and pool inventory load and runs in validation/echo mode:
   //   - Validation (fail-closed INVALID_ARGUMENT): pool, groups (including
-  //     dependencies), negative requests_per_eqc (request or group), and
-  //     negative max_evaluated_combinations are still validated, though
-  //     requests_per_eqc and max_evaluated_combinations are otherwise unused.
-  //     candidate_targets must be non-empty, and every CandidateTarget must
-  //     specify non-empty board and model (board-only wildcards are rejected
-  //     because pool inventory is not loaded). Each pre-solved target must set
-  //     board, model, selected_hwid, and non-empty covered_eqcs; match an
-  //     exact (board, model) entry in candidate_targets (including
+  //     dependencies), requests_per_eqc out of range [0, 10] (request or
+  //     group), and negative max_evaluated_combinations are still validated,
+  //     though requests_per_eqc and max_evaluated_combinations are otherwise
+  //     unused. candidate_targets must be non-empty, and every CandidateTarget
+  //     must specify non-empty board and model (board-only wildcards are
+  //     rejected because pool inventory is not loaded). Each pre-solved target
+  //     must set board, model, selected_hwid, and non-empty covered_eqcs; match
+  //     an exact (board, model) entry in candidate_targets (including
   //     build_target when set on both); and have valid "<key>:<value>"
   //     swarming_labels (same syntax and normalization rule as
   //     ExpressionGroup.dependencies). Each CoveredEqc must reference a
-  //     group_id in groups, have non-empty eqc_class.eqc_hash and
-  //     eqc_class.eqc_category_expression == group.variant_category, and every
-  //     comma-separated proxied_to entry (when non-empty) must be a valid
-  //     "<device_name>.<product_name>" for a different candidate in
-  //     candidate_targets (no duplicates or empty entries).
-  //   - Echoed vs. normalized/replaced fields: must_pin_hwid and the remaining
-  //     CoveredEqc fields (eqc_name, eqc_dimensions, targets, target_in_eqc,
-  //     validated proxied_to) are trusted from the authenticated caller and
-  //     echoed unchanged without recomputation. SelectedTarget.swarming_labels
-  //     is normalized with the ExpressionGroup.dependencies rule ("label-"
-  //     prefix for keys other than "label-*", "dut_name", and "drone") and
-  //     merged with the normalized dependencies of its referenced groups
-  //     (sorted, deduplicated). build_target is populated from the matching
-  //     CandidateTarget if omitted on input. Input free_dut_count and
-  //     total_dut_count are ignored and replaced with fresh live counts.
+  //     group_id in groups, specify a non-empty eqc_hash present in
+  //     pre_solved_eqc_classes (with the deprecated inline eqc_class field
+  //     unset), resolve to an EqcClass whose eqc_category_expression matches
+  //     group.variant_category after compacting JSON whitespace (the same
+  //     normalization eqc_hash uses, so copying a prior response's eqc_classes
+  //     always round-trips), and have every comma-separated proxied_to entry
+  //     (when non-empty) be a valid "<device_name>.<product_name>" (non-empty
+  //     dot-separated parts, no duplicates or empty entries) whose
+  //     <device_name> matches a build_target prefix in candidate_targets
+  //     (allowing both model-level names and decoded hardware-descriptor
+  //     product names).
+  //   - Echoed vs. normalized/replaced fields: must_pin_hwid, validated
+  //     EqcClass entries (returned deduplicated in
+  //     SelectEqcTargetsResponse.eqc_classes), and the remaining CoveredEqc
+  //     fields (eqc_hash, target_in_eqc, validated proxied_to) are trusted from
+  //     the authenticated caller and echoed unchanged without recomputation;
+  //     deprecated inline eqc_class fields remain unset in responses.
+  //     SelectedTarget.swarming_labels is normalized with the
+  //     ExpressionGroup.dependencies rule ("label-" prefix for keys other than
+  //     "label-*", "dut_name", and "drone") and merged with the normalized
+  //     dependencies of its referenced groups (sorted, deduplicated).
+  //     build_target is populated from the matching CandidateTarget if omitted
+  //     on input. Input free_dut_count and total_dut_count are ignored and
+  //     replaced with fresh live counts.
   //   - Live availability & skips: checks live DUT availability in pool using
   //     (board, model, selected_hwid) plus the normalized, merged
   //     swarming_labels above. Targets with total_dut_count == 0 are omitted
@@ -143,6 +160,12 @@ message SelectEqcTargetsRequest {
   //     availability skips). ResponseMetadata.inventory_load_time is unset;
   //     availability_time is the snapshot load time.
   repeated SelectedTarget pre_solved_targets = 7;
+  // Deduplicated EqC definitions referenced by pre_solved_targets (keyed by
+  // eqc_hash), typically copied from a prior SelectEqcTargetsResponse
+  // .eqc_classes. Must be non-empty when pre_solved_targets is non-empty and
+  // empty otherwise (INVALID_ARGUMENT otherwise). Every entry must have a
+  // non-empty map key equal to value.eqc_hash.
+  map<string, EqcClass> pre_solved_eqc_classes = 8;
 }
 
 message SelectEqcTargetsResponse {
@@ -153,6 +176,16 @@ message SelectEqcTargetsResponse {
   // Per-group combination, class and cache-hit stats.
   repeated GroupClassStats group_stats = 3;
   ResponseMetadata metadata = 4;
+  // Distinct EqC definitions referenced by selected_targets (CoveredEqc
+  // .eqc_hash) and skipped_classes (SkippedEqcClass.eqc_hash), keyed by
+  // eqc_hash. Sending each EqcClass once at the response level keeps large
+  // multi-group responses compact instead of duplicating full target/HWID
+  // lists inside every CoveredEqc and SkippedEqcClass. When candidate_targets
+  // is set, each EqcClass.targets lists only candidate targets (and is empty
+  // for SKIP_REASON_NO_CANDIDATE_TARGET classes). If two groups share an
+  // eqc_hash and differ only in variant_category JSON whitespace,
+  // eqc_category_expression is taken from the first group in request order.
+  map<string, EqcClass> eqc_classes = 5;
 }
 
 // One (variant_category, dependencies) unit to solve, e.g. a suite, a
@@ -172,14 +205,22 @@ message ExpressionGroup {
   // as a specific drone or DUT.
   repeated string dependencies = 3;
   // SelectEqcTargets only: targets to pick per EqC in this group (0 uses
-  // SelectEqcTargetsRequest.requests_per_eqc, which defaults to 1; negative
-  // values return INVALID_ARGUMENT).
+  // SelectEqcTargetsRequest.requests_per_eqc, which defaults to 1; max 10;
+  // values < 0 or > 10 return INVALID_ARGUMENT). When fewer distinct viable
+  // targets exist than requested, returns partial coverage without duplicate
+  // re-assignment.
   int32 requests_per_eqc = 4;
 }
 
 // Base ChromeOS images ("<board>-release") and configless hardware-descriptor
 // targets only; non-base ChromeOS image_variant filtering (such as
 // "-kernelnext") is not yet exposed.
+//
+// Duplicate entries for the same normalized (board, model) or board-only
+// (board, "") key with conflicting non-empty build_target values return
+// INVALID_ARGUMENT. Identical or empty + non-empty duplicates are allowed, and
+// an exact (board, model) entry's build_target takes precedence over a
+// board-only entry's build_target.
 message CandidateTarget {
   string board = 1;
   // Empty = every model of the board, as in the 3D filter today (for
@@ -255,18 +296,30 @@ message SelectedTarget {
 // One (group_id, EqC) covered by a SelectedTarget.
 message CoveredEqc {
   string group_id = 1;
-  // Full EqC metadata for result attribution. When the request sets
-  // candidate_targets, eqc_class.targets lists only candidate targets, as in
-  // SolveExpression, so other (board, model) targets and HWIDs of the pool
-  // are never returned.
-  EqcClass eqc_class = 2;
-  // This model's EqcTarget entry within eqc_class (its hwids in this EqC and
-  // whether the model spans multiple EqCs of this group).
+  // Deprecated: unset in SelectEqcTargets responses and unsupported in
+  // pre_solved_targets. Use eqc_hash with SelectEqcTargetsResponse.eqc_classes
+  // (or SelectEqcTargetsRequest.pre_solved_eqc_classes for pre_solved_targets)
+  // instead; embedding the full EqcClass per CoveredEqc duplicates target/HWID
+  // lists across groups and selected targets.
+  EqcClass eqc_class = 2 [deprecated = true];
+  // This model's EqcTarget entry within the EqcClass referenced by eqc_hash
+  // (its hwids in this EqC and whether the model spans multiple EqCs of this
+  // group).
   EqcTarget target_in_eqc = 3;
-  // Sorted, de-duplicated "<device_name>.<product_name>" list of the other
-  // candidate targets in this EqC, e.g. "model_a.model_a,model_b.model_b" or
-  // "board_a.model_a,board_a.model_b". Same rule as CTPv2 middle_out.
+  // Sorted, de-duplicated "<device_name>.<product_name>" list for candidate
+  // targets in this EqC, e.g. "model_a.model_a,model_b.model_b" or
+  // "board_a.model_a,board_a.model_b", following CTPv2 middle_out rules.
+  // <device_name> is the prefix of CandidateTarget.build_target before "-";
+  // <product_name> uses decoded hardware-descriptor product name(s) when
+  // available, falling back to model (or <device_name>). Excludes the selected
+  // target's product when it resolves to a single unambiguous product; when a
+  // shared hardware descriptor resolves to multiple products, all resolved
+  // products are emitted so downstream attribution strips the runtime product.
   string proxied_to = 4;
+  // Key into SelectEqcTargetsResponse.eqc_classes (or
+  // SelectEqcTargetsRequest.pre_solved_eqc_classes in pre-solved mode) for the
+  // full EqcClass metadata. Matches EqcClass.eqc_hash.
+  string eqc_hash = 5;
 }
 
 enum SkipReason {
@@ -277,17 +330,23 @@ enum SkipReason {
 
 message SkippedEqcClass {
   string group_id = 1;
-  // The skipped EqC. As in CoveredEqc, eqc_class.targets lists only candidate
-  // targets when the request sets candidate_targets, so it is empty for
-  // SKIP_REASON_NO_CANDIDATE_TARGET.
-  EqcClass eqc_class = 2;
+  // Deprecated: unset in SelectEqcTargets responses. Use eqc_hash with
+  // SelectEqcTargetsResponse.eqc_classes instead.
+  EqcClass eqc_class = 2 [deprecated = true];
   SkipReason reason = 3;
   string details = 4;
+  // Key into SelectEqcTargetsResponse.eqc_classes for the skipped EqcClass
+  // metadata (whose targets list is empty for SKIP_REASON_NO_CANDIDATE_TARGET).
+  // Matches EqcClass.eqc_hash.
+  string eqc_hash = 5;
 }
 
 message GroupClassStats {
   string group_id = 1;
   int64 evaluated_combination_count = 2;
+  // Resulting EqCs matching the inventory and candidate_targets (excluding
+  // SKIP_REASON_NO_CANDIDATE_TARGET classes), matching
+  // SolvedExpressionGroup.matched_class_count.
   int32 matched_class_count = 3;
   bool solution_cache_hit = 4;
 }
@@ -297,8 +356,11 @@ message EqcClass {
   string eqc_hash = 1;
   // Human-readable EqC name, e.g. "SOC_A__WIFI_CHIP_A".
   string eqc_name = 2;
-  // The group's variant_category exactly as given in ExpressionGroup
-  // (without dependencies), e.g. '{"name": "ExampleSocWifiCategory"}'.
+  // The variant_category of the first group in request order that produced
+  // this class (without dependencies), e.g.
+  // '{"name": "ExampleSocWifiCategory"}'. When two groups in SelectEqcTargets
+  // differ only in JSON whitespace and share an eqc_hash, both resolve to this
+  // single EqcClass carrying the first group's string.
   // This is the string CTPv2 publishes as PublishKey "eqcCategoryExpression",
   // from which Tradefed's eqc_class and ResultDB's eqc_info derive, so
   // clients that publish 3D results should publish it unchanged. eqc_hash
