@@ -169,7 +169,10 @@ def parse_pinned_archive_uri(archive_uri: str) -> ArchiveMetadata | None:
             archive_uri=cleaned_uri,
         )
 
-    if not cleaned_uri.startswith("gs://chromeos-binaries/") or not stem:
+    if (
+        not cleaned_uri.startswith(("gs://chromeos-binaries/", "bcs://"))
+        or not stem
+    ):
         return None
     stem_match = _TARBALL_STEM_RE.fullmatch(stem)
     if stem_match is None:

@@ -30,6 +30,13 @@ class BadFirmwareUrisTest(unittest.TestCase):
                 "brya", "skolas", "", bcs_version, bcs_uri
             ),
         )
+        short_bcs_uri = "bcs://Skolas.14505.681.0.tbz2"
+        self.assertEqual(
+            bad_firmware_uris.parse_pinned_archive_uri(short_bcs_uri),
+            bad_firmware_uris.ArchiveMetadata(
+                "", "skolas", "", bcs_version, short_bcs_uri
+            ),
+        )
 
         archive_uri = (
             "gs://firmware-image-archive/fatcat/firmware-fatcat-16650.B/"

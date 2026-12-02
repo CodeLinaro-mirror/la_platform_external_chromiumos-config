@@ -134,6 +134,55 @@ class BadFirmwareEvalTest(unittest.TestCase):
         self.assertEqual(len(results), 1)
         self.assertEqual(results[0][0], "ERROR")
 
+    def test_given_bcs_and_archive_slots_when_checked_then_blocks_only_bcs(
+        self,
+    ) -> None:
+        """Verifies explicit and implicit BCS pins block without footer hint."""
+        version = bad_firmware_models.FirmwareVersion(14505, 885, 157)
+        explicit_bcs_slot = bad_firmware_models.PinnedSlot(
+            "aviko",
+            "brya",
+            "ap-ro",
+            version,
+            pathlib.Path("brya/aviko.txtpb"),
+            archive_uri=(
+                "gs://chromeos-binaries/HOME/bcs-brya-private/"
+                "Skolas.14505.885.157.tbz2"
+            ),
+        )
+        implicit_bcs_slot = bad_firmware_models.PinnedSlot(
+            "trulo",
+            "nissa",
+            "ap-rw",
+            version,
+            pathlib.Path("generated/config.jsonproto"),
+            archive_uri="",
+        )
+        archive_slot = bad_firmware_models.PinnedSlot(
+            "aviko",
+            "brya",
+            "ec-rw",
+            version,
+            pathlib.Path("brya/aviko.txtpb"),
+            archive_uri=(
+                "gs://firmware-image-archive/brya/firmware-brya-14505.B/"
+                "14505.885.157/skolas.EC.14505.885.157.tar.bz2"
+            ),
+        )
+        unforced = bad_firmware_eval.evaluate_bcs_pins(
+            (explicit_bcs_slot, implicit_bcs_slot, archive_slot), force=False
+        )
+        self.assertEqual(len(unforced.blocked_messages), 2)
+        self.assertEqual(unforced.warning_messages, ())
+        for message in unforced.blocked_messages:
+            self.assertNotIn("Force-Bcs-Pin", message)
+
+        forced = bad_firmware_eval.evaluate_bcs_pins(
+            (explicit_bcs_slot, implicit_bcs_slot, archive_slot), force=True
+        )
+        self.assertEqual(forced.blocked_messages, ())
+        self.assertEqual(len(forced.warning_messages), 2)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -17,6 +17,9 @@ from presubmit.firmware import bad_firmware_models
 
 
 FORCE_BAD_FIRMWARE_FOOTER = "Force-Bad-Firmware"
+FORCE_BCS_PIN_FOOTER = "Force-Bcs-Pin"
+
+_BCS_URI_PREFIXES = ("gs://chromeos-binaries/", "bcs://")
 
 # Local git cat-file reads local packfiles and completes in <1s; 5s bounds
 # stalled filesystem reads without slowing uploads.
@@ -169,13 +172,83 @@ def evaluate_pinned_slots(
     )
 
 
-def has_force_bad_firmware_footer(input_api: Any) -> bool:
-    """Returns True when commit description carries Force-Bad-Firmware."""
+def _is_bcs_pin(pinned_slot: bad_firmware_models.PinnedSlot) -> bool:
+    """Returns True when pinned_slot resolves to a BCS firmware archive."""
+    cleaned_uri = pinned_slot.archive_uri.strip().lower()
+    return not cleaned_uri or cleaned_uri.startswith(_BCS_URI_PREFIXES)
+
+
+def evaluate_bcs_pins(
+    pinned_slots: Sequence[bad_firmware_models.PinnedSlot],
+    force: bool = False,
+) -> PinCheckOutcome:
+    """Evaluates added or modified slots for disallowed BCS firmware pins.
+
+    Args:
+        pinned_slots: Added or modified PinnedSlot entries in the change.
+        force: When True, downgrades BCS pin errors to warnings.
+
+    Returns:
+        PinCheckOutcome containing formatted error and warning messages.
+    """
+    blocked_messages: list[str] = []
+    warning_messages: list[str] = []
+    seen_pin_keys: set[
+        tuple[str, str, bad_firmware_models.FirmwareVersion, str]
+    ] = set()
+
+    for pinned_slot in pinned_slots:
+        if not _is_bcs_pin(pinned_slot):
+            continue
+        pin_key = (
+            pinned_slot.model,
+            pinned_slot.slot_kind,
+            pinned_slot.firmware_version,
+            pinned_slot.archive_uri,
+        )
+        if pin_key in seen_pin_keys:
+            continue
+        seen_pin_keys.add(pin_key)
+        location = (
+            f"{pinned_slot.platform}/{pinned_slot.model} "
+            f"in {pinned_slot.config_path.as_posix()}"
+        )
+        if pinned_slot.archive_uri:
+            message = (
+                f"Pinning BCS path {pinned_slot.archive_uri} for "
+                f"{pinned_slot.slot_kind} ({location}) is disallowed; "
+                "pin a gs://firmware-image-archive/ path instead."
+            )
+        else:
+            version_text = pinned_slot.firmware_version.format_text()
+            message = (
+                f"Pinning implicit BCS firmware {pinned_slot.slot_kind} "
+                f"{version_text} ({location}) is disallowed; "
+                "use *_path with a gs://firmware-image-archive/ URI instead."
+            )
+        if force:
+            warning_messages.append(message)
+        else:
+            blocked_messages.append(message)
+
+    return PinCheckOutcome(
+        blocked_messages=tuple(blocked_messages),
+        warning_messages=tuple(warning_messages),
+    )
+
+
+def has_commit_footer(input_api: Any, footer_name: str) -> bool:
+    """Returns True when commit description carries footer_name."""
     footers_by_key = input_api.change.GitFootersFromDescription()
     return any(
-        key.lower() == FORCE_BAD_FIRMWARE_FOOTER.lower() and values
+        key.lower() == footer_name.lower() and values
         for key, values in footers_by_key.items()
     )
+
+
+def has_force_bad_firmware_footer(input_api: Any) -> bool:
+    """Returns True when commit description carries Force-Bad-Firmware."""
+    return has_commit_footer(input_api, FORCE_BAD_FIRMWARE_FOOTER)
 
 
 def _resolve_git_base_revision(repo_root: pathlib.Path) -> str:
@@ -216,6 +289,21 @@ def read_git_base_file(
     except (OSError, subprocess.SubprocessError):
         return None
     return completed.stdout
+
+
+def format_outcome_results(
+    output_api: Any, outcome: PinCheckOutcome
+) -> list[Any]:
+    """Converts a PinCheckOutcome into depot_tools presubmit results."""
+    results: list[Any] = [
+        output_api.PresubmitError(message)
+        for message in outcome.blocked_messages
+    ]
+    results.extend(
+        output_api.PresubmitPromptWarning(message)
+        for message in outcome.warning_messages
+    )
+    return results
 
 
 def format_spanner_unavailable_results(
