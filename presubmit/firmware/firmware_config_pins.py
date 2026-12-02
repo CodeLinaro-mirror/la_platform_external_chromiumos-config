@@ -56,6 +56,17 @@ def check_firmware_config_pins(input_api: Any, output_api: Any) -> list[Any]:
     )
     if not changed_slots:
         return []
+
+    results = bad_firmware_eval.format_outcome_results(
+        output_api,
+        bad_firmware_eval.evaluate_bcs_pins(
+            changed_slots,
+            force=bad_firmware_eval.has_commit_footer(
+                input_api, bad_firmware_eval.FORCE_BCS_PIN_FOOTER
+            ),
+        ),
+    )
+
     platforms = {slot.platform for slot in changed_slots if slot.platform}
     query_platform = next(iter(platforms)) if len(platforms) == 1 else ""
     try:
@@ -63,20 +74,23 @@ def check_firmware_config_pins(input_api: Any, output_api: Any) -> list[Any]:
             query_platform
         )
     except bad_firmware_spanner.SpannerAccessUnavailableError as auth_error:
-        return bad_firmware_eval.format_spanner_unavailable_results(
-            output_api, auth_error
+        results.extend(
+            bad_firmware_eval.format_spanner_unavailable_results(
+                output_api, auth_error
+            )
         )
+        return results
 
-    outcome = bad_firmware_eval.evaluate_pinned_slots(
-        changed_slots,
-        bad_records,
-        force=bad_firmware_eval.has_force_bad_firmware_footer(input_api),
-    )
-    results: list[Any] = [
-        output_api.PresubmitError(msg) for msg in outcome.blocked_messages
-    ]
     results.extend(
-        output_api.PresubmitPromptWarning(msg)
-        for msg in outcome.warning_messages
+        bad_firmware_eval.format_outcome_results(
+            output_api,
+            bad_firmware_eval.evaluate_pinned_slots(
+                changed_slots,
+                bad_records,
+                force=bad_firmware_eval.has_force_bad_firmware_footer(
+                    input_api
+                ),
+            ),
+        )
     )
     return results

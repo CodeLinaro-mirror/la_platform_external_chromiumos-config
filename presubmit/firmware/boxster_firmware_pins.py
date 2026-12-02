@@ -73,23 +73,36 @@ def check_boxster_pinned_firmware(input_api: Any, output_api: Any) -> list[Any]:
     if not changed_slots:
         return []
 
+    results = bad_firmware_eval.format_outcome_results(
+        output_api,
+        bad_firmware_eval.evaluate_bcs_pins(
+            changed_slots,
+            force=bad_firmware_eval.has_commit_footer(
+                input_api, bad_firmware_eval.FORCE_BCS_PIN_FOOTER
+            ),
+        ),
+    )
+
     try:
         bad_records = bad_firmware_spanner.query_bad_firmware_records(platform)
     except bad_firmware_spanner.SpannerAccessUnavailableError as auth_error:
-        return bad_firmware_eval.format_spanner_unavailable_results(
-            output_api, auth_error
+        results.extend(
+            bad_firmware_eval.format_spanner_unavailable_results(
+                output_api, auth_error
+            )
         )
+        return results
 
-    outcome = bad_firmware_eval.evaluate_pinned_slots(
-        changed_slots,
-        bad_records,
-        force=bad_firmware_eval.has_force_bad_firmware_footer(input_api),
-    )
-    results: list[Any] = [
-        output_api.PresubmitError(msg) for msg in outcome.blocked_messages
-    ]
     results.extend(
-        output_api.PresubmitPromptWarning(msg)
-        for msg in outcome.warning_messages
+        bad_firmware_eval.format_outcome_results(
+            output_api,
+            bad_firmware_eval.evaluate_pinned_slots(
+                changed_slots,
+                bad_records,
+                force=bad_firmware_eval.has_force_bad_firmware_footer(
+                    input_api
+                ),
+            ),
+        )
     )
     return results

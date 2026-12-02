@@ -110,8 +110,28 @@ _TRULO_BOXSTER_DOC = {
             "designConfigId": {"value": "Trulo_TI_PDC:1"},
             "firmware": {
                 "mainRoPayload": {
-                    "firmwareImageName": "Trulo",
-                    "version": {"major": 15217, "minor": 771, "patch": 148},
+                    "firmwareImagePath": {
+                        "path": (
+                            "gs://firmware-image-archive/nissa/"
+                            "firmware-trulo-15217.771.B/15217.771.148/"
+                            "trulo.15217.771.148.tar.bz2"
+                        )
+                    }
+                }
+            },
+        }
+    ],
+}
+
+_IMPLICIT_BCS_BOXSTER_DOC = {
+    "designList": [{"id": {"value": "Lotso"}}],
+    "softwareConfigs": [
+        {
+            "designConfigId": {"value": "Lotso:1"},
+            "firmware": {
+                "mainRoPayload": {
+                    "firmwareImageName": "Lotso",
+                    "version": {"major": 16080, "minor": 709, "patch": 0},
                 }
             },
         }
@@ -196,6 +216,50 @@ class BoxsterFirmwarePinsTest(unittest.TestCase):
             )
             self.assertEqual(results, [])
             mock_query_records.assert_not_called()
+
+    @mock.patch.dict("os.environ", {"LUCI_CONTEXT": ""}, clear=False)
+    @mock.patch.object(
+        bad_firmware_spanner, "query_bad_firmware_records", autospec=True
+    )
+    @mock.patch.object(bad_firmware_eval, "read_git_base_file", autospec=True)
+    def test_given_new_bcs_boxster_pin_when_offline_then_still_blocks(
+        self,
+        mock_read_base: mock.MagicMock,
+        mock_query_records: mock.MagicMock,
+    ) -> None:
+        """Verifies implicit BCS pin blocks locally even without Spanner."""
+        mock_read_base.return_value = json.dumps({"softwareConfigs": []})
+        mock_query_records.side_effect = (
+            bad_firmware_spanner.SpannerAccessUnavailableError("403")
+        )
+        with tempfile.TemporaryDirectory() as temporary_dir:
+            repo_root = pathlib.Path(temporary_dir) / "brox" / "lotso"
+            (repo_root / "generated").mkdir(parents=True)
+            (repo_root / "generated" / "config.jsonproto").write_text(
+                json.dumps(_IMPLICIT_BCS_BOXSTER_DOC), encoding="utf-8"
+            )
+            unforced_results = (
+                boxster_firmware_pins.check_boxster_pinned_firmware(
+                    FakeInputApi(repo_root, ("generated/config.jsonproto",)),
+                    FakeOutputApi(),
+                )
+            )
+            self.assertIn("ERROR", [kind for kind, _ in unforced_results])
+            self.assertIn("NOTIFY", [kind for kind, _ in unforced_results])
+
+            forced_results = (
+                boxster_firmware_pins.check_boxster_pinned_firmware(
+                    FakeInputApi(
+                        repo_root,
+                        ("generated/config.jsonproto",),
+                        {"Force-Bcs-Pin": ["Legacy"]},
+                    ),
+                    FakeOutputApi(),
+                )
+            )
+            self.assertNotIn("ERROR", [kind for kind, _ in forced_results])
+            self.assertIn("WARN", [kind for kind, _ in forced_results])
+            self.assertIn("NOTIFY", [kind for kind, _ in forced_results])
 
 
 if __name__ == "__main__":

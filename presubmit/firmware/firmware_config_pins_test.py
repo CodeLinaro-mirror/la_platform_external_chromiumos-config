@@ -53,9 +53,9 @@ class FirmwareConfigPinsTest(unittest.TestCase):
             (repo_root / "brya" / "aviko.txtpb").write_text(
                 'model: "aviko"\n'
                 "ap_firmware { rw_firmware { "
-                'uri: "gs://chromeos-binaries/HOME/bcs-brya-private/'
-                "overlay-brya-private/chromeos-base/chromeos-firmware-brya/"
-                'Skolas.14505.885.157.tbz2" } }\n',
+                'uri: "gs://firmware-image-archive/brya/'
+                "firmware-brya-14505.885.B/14505.885.157/"
+                'skolas.14505.885.157.tar.bz2" } }\n',
                 encoding="utf-8",
             )
             unforced_results = firmware_config_pins.check_firmware_config_pins(
@@ -75,6 +75,85 @@ class FirmwareConfigPinsTest(unittest.TestCase):
                 boxster_firmware_pins_test.FakeOutputApi(),
             )
             self.assertEqual(forced_results[0][0], "WARN")
+
+    @mock.patch.object(
+        bad_firmware_spanner, "query_bad_firmware_records", autospec=True
+    )
+    @mock.patch.object(bad_firmware_eval, "read_git_base_file", autospec=True)
+    def test_given_new_bcs_txtpb_pin_when_checked_then_blocks_until_forced(
+        self,
+        mock_read_base: mock.MagicMock,
+        mock_query_records: mock.MagicMock,
+    ) -> None:
+        """Verifies new BCS .txtpb pin blocks unless Force-Bcs-Pin is set."""
+        mock_read_base.return_value = ""
+        mock_query_records.return_value = ()
+        with tempfile.TemporaryDirectory() as temporary_dir:
+            repo_root = pathlib.Path(temporary_dir)
+            (repo_root / "brya").mkdir()
+            (repo_root / "brya" / "aviko.txtpb").write_text(
+                'model: "aviko"\n'
+                "ap_firmware { rw_firmware { "
+                'uri: "gs://chromeos-binaries/HOME/bcs-brya-private/'
+                "overlay-brya-private/chromeos-base/chromeos-firmware-brya/"
+                'Skolas.14505.885.157.tbz2" } }\n',
+                encoding="utf-8",
+            )
+            unforced_results = firmware_config_pins.check_firmware_config_pins(
+                boxster_firmware_pins_test.FakeInputApi(
+                    repo_root, ("brya/aviko.txtpb",)
+                ),
+                boxster_firmware_pins_test.FakeOutputApi(),
+            )
+            self.assertEqual(unforced_results[0][0], "ERROR")
+            self.assertNotIn("Force-Bcs-Pin", unforced_results[0][1])
+
+            forced_results = firmware_config_pins.check_firmware_config_pins(
+                boxster_firmware_pins_test.FakeInputApi(
+                    repo_root,
+                    ("brya/aviko.txtpb",),
+                    {"Force-Bcs-Pin": ["Legacy RO"]},
+                ),
+                boxster_firmware_pins_test.FakeOutputApi(),
+            )
+            self.assertEqual(forced_results[0][0], "WARN")
+
+    @mock.patch.object(
+        bad_firmware_spanner, "query_bad_firmware_records", autospec=True
+    )
+    @mock.patch.object(bad_firmware_eval, "read_git_base_file", autospec=True)
+    def test_given_unchanged_bcs_ro_when_rw_changes_then_allows_legacy_bcs(
+        self,
+        mock_read_base: mock.MagicMock,
+        mock_query_records: mock.MagicMock,
+    ) -> None:
+        """Verifies untouched legacy BCS RO stays allowed on RW-only update."""
+        legacy_ro = (
+            'model: "aviko"\n'
+            "ap_firmware {\n"
+            "  ro_firmware { "
+            'uri: "gs://chromeos-binaries/HOME/bcs-brya-private/'
+            'overlay-brya-private/Skolas.14505.885.100.tbz2" }\n'
+        )
+        mock_read_base.return_value = legacy_ro + "}\n"
+        mock_query_records.return_value = ()
+        with tempfile.TemporaryDirectory() as temporary_dir:
+            repo_root = pathlib.Path(temporary_dir)
+            (repo_root / "brya").mkdir()
+            (repo_root / "brya" / "aviko.txtpb").write_text(
+                legacy_ro + "  rw_firmware { "
+                'uri: "gs://firmware-image-archive/brya/'
+                "firmware-brya-14505.885.B/14505.885.157/"
+                'skolas.14505.885.157.tar.bz2" }\n}\n',
+                encoding="utf-8",
+            )
+            results = firmware_config_pins.check_firmware_config_pins(
+                boxster_firmware_pins_test.FakeInputApi(
+                    repo_root, ("brya/aviko.txtpb",)
+                ),
+                boxster_firmware_pins_test.FakeOutputApi(),
+            )
+            self.assertEqual(results, [])
 
 
 if __name__ == "__main__":
