@@ -2,25 +2,13 @@
 # Use of this source code is governed by a BSD-style license that can be
 # found in the LICENSE file.
 
-# Collection of helper functions that can be used to compose presubmit
-# checks. For cross repo usage import and compose into presubmit hooks
-# as follows:
-#
-#   import sys
-#   sys.path.insert(1, 'config/presubmit')
-#
-#   import presubmits
-#
-#   def CheckChangeOnUpload(input_api, output_api):
-#     results = []
-#     results.extend(presubmits.CheckGenerated(input_api, output_api))
-#     # ... other checks
-#     return results
-#
-# Note that this expects a config symlink to exist that points at this repo.
-#
-# For more details on the depot tools provided presubmit API see:
-# http://dev.chromium.org/developers/how-tos/depottools/presubmit-scripts
+"""Composable presubmit checks shared across ChromeOS config repositories."""
+
+import pathlib
+import sys
+
+
+# pylint: disable=invalid-name
 
 
 def CheckScript(input_api, output_api, script, msg=None):
@@ -41,12 +29,12 @@ def CheckScript(input_api, output_api, script, msg=None):
     results = []
     if input_api.subprocess.call(script, shell=True):
         if not msg:
-            msg = "Error: {} failed. Please fix and try again.".format(script)
+            msg = f"Error: {script} failed. Please fix and try again."
         results.append(output_api.PresubmitError(msg))
     return results
 
 
-def CheckChecker(
+def CheckChecker(  # pylint: disable=too-many-arguments
     input_api,
     output_api,
     checker_cmd="./config/payload_utils/checker.py",
@@ -62,6 +50,7 @@ def CheckChecker(
     Args:
         input_api: InputApi, provides information about the change.
         output_api: OutputApi, provides the mechanism for returning a response.
+        checker_cmd: str, path to checker.py executable.
         program: str, path to the program config json proto.
         project: str, path to the project config json proto.
         factory_dir: str, path to the project factory config dir.
@@ -101,7 +90,7 @@ def CheckGenerated(input_api, output_api, cmd="./generate.sh"):
     results = []
 
     if input_api.subprocess.call(cmd, shell=True):
-        msg = "Error: {} failed. Please fix and try again.".format(cmd)
+        msg = f"Error: {cmd} failed. Please fix and try again."
         results.append(output_api.PresubmitError(msg))
     elif input_api.subprocess.call(
         "git diff --exit-code",
@@ -110,8 +99,8 @@ def CheckGenerated(input_api, output_api, cmd="./generate.sh"):
         stderr=input_api.subprocess.PIPE,
     ):
         msg = (
-            "Error: Running {} produced a diff. Please run the script, amend "
-            "your changes, and try again.".format(cmd)
+            f"Error: Running {cmd} produced a diff. Please run the script, "
+            "amend your changes, and try again."
         )
         results.append(output_api.PresubmitError(msg))
 
@@ -153,8 +142,6 @@ def CheckGenConfig(
     """
     results = []
 
-    # TODO: get on path for recipes, for now expect to find at
-    # config/bin/gen_config
     if input_api.subprocess.call([gen_config_cmd, config_file]):
         msg = "Error: gen_config failed. Please fix and try again."
         results.append(output_api.PresubmitError(msg))
@@ -178,7 +165,52 @@ def CheckUntracked(input_api, output_api):
     cmd = ["git", "ls-files", "--others", "--exclude-standard"]
     out = input_api.subprocess.capture(cmd)
     if out:
-        msg = "Found untracked files:\n{}".format(out)
+        msg = f"Found untracked files:\n{out}"
         results.append(output_api.PresubmitPromptWarning(msg))
 
     return results
+
+
+def _ensure_config_root_on_sys_path():
+    """Adds chromiumos/config root to sys.path for cross-repo imports."""
+    config_root = str(pathlib.Path(__file__).resolve().parent.parent)
+    if config_root not in sys.path:
+        sys.path.insert(1, config_root)
+
+
+def CheckPinnedFirmware(input_api, output_api):
+    """Checks modified Boxster generated/config.jsonproto firmware pins.
+
+    Args:
+        input_api: InputApi, provides information about the change.
+        output_api: OutputApi, provides the mechanism for returning a response.
+
+    Returns:
+        list of PresubmitError or PresubmitPromptWarning results.
+    """
+    _ensure_config_root_on_sys_path()
+    # pylint: disable=import-outside-toplevel
+    from presubmit.firmware import boxster_firmware_pins
+
+    return boxster_firmware_pins.check_boxster_pinned_firmware(
+        input_api, output_api
+    )
+
+
+def CheckFirmwareConfigPins(input_api, output_api):
+    """Checks modified chromeos/firmware-config .txtpb firmware pins.
+
+    Args:
+        input_api: InputApi, provides information about the change.
+        output_api: OutputApi, provides the mechanism for returning a response.
+
+    Returns:
+        list of PresubmitError or PresubmitPromptWarning results.
+    """
+    _ensure_config_root_on_sys_path()
+    # pylint: disable=import-outside-toplevel
+    from presubmit.firmware import firmware_config_pins
+
+    return firmware_config_pins.check_firmware_config_pins(
+        input_api, output_api
+    )
