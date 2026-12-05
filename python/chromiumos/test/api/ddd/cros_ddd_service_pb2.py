@@ -21,7 +21,7 @@ DESCRIPTOR = _descriptor.FileDescriptor(
   syntax='proto3',
   serialized_options=b'B\030CrosDddServiceOuterClassZ1go.chromium.org/chromiumos/config/go/test/api/ddd',
   create_key=_descriptor._internal_create_key,
-  serialized_pb=b'\n.chromiumos/test/api/ddd/cros_ddd_service.proto\x12\x17\x63hromiumos.test.api.ddd\x1a\x1fgoogle/protobuf/timestamp.proto\"\xd1\x02\n\x16SolveExpressionRequest\x12\x0c\n\x04pool\x18\x01 \x01(\t\x12\x38\n\x06groups\x18\x02 \x03(\x0b\x32(.chromiumos.test.api.ddd.ExpressionGroup\x12\x43\n\x11\x63\x61ndidate_targets\x18\x03 \x03(\x0b\x32(.chromiumos.test.api.ddd.CandidateTarget\x12\"\n\x1amax_evaluated_combinations\x18\x04 \x01(\x03\x12\x13\n\x0b\x63ounts_only\x18\x05 \x01(\x08\x12\x12\n\nrequest_id\x18\x06 \x01(\t\x12=\n\x0estatic_devices\x18\x07 \x03(\x0b\x32%.chromiumos.test.api.ddd.StaticDevice\x12\x1e\n\x16include_pool_inventory\x18\x08 \x01(\x08\"\xb4\x01\n\x17SolveExpressionResponse\x12>\n\x06groups\x18\x01 \x03(\x0b\x32..chromiumos.test.api.ddd.SolvedExpressionGroup\x12\x1c\n\x14unrecognized_devices\x18\x02 \x03(\t\x12;\n\x08metadata\x18\x03 \x01(\x0b\x32).chromiumos.test.api.ddd.ResponseMetadata\"\x87\x04\n\x17SelectEqcTargetsRequest\x12\x0c\n\x04pool\x18\x01 \x01(\t\x12\x38\n\x06groups\x18\x02 \x03(\x0b\x32(.chromiumos.test.api.ddd.ExpressionGroup\x12\x43\n\x11\x63\x61ndidate_targets\x18\x03 \x03(\x0b\x32(.chromiumos.test.api.ddd.CandidateTarget\x12\x18\n\x10requests_per_eqc\x18\x04 \x01(\x05\x12\"\n\x1amax_evaluated_combinations\x18\x05 \x01(\x03\x12\x12\n\nrequest_id\x18\x06 \x01(\t\x12\x43\n\x12pre_solved_targets\x18\x07 \x03(\x0b\x32\'.chromiumos.test.api.ddd.SelectedTarget\x12i\n\x16pre_solved_eqc_classes\x18\x08 \x03(\x0b\x32I.chromiumos.test.api.ddd.SelectEqcTargetsRequest.PreSolvedEqcClassesEntry\x1a]\n\x18PreSolvedEqcClassesEntry\x12\x0b\n\x03key\x18\x01 \x01(\t\x12\x30\n\x05value\x18\x02 \x01(\x0b\x32!.chromiumos.test.api.ddd.EqcClass:\x02\x38\x01\"\xca\x03\n\x18SelectEqcTargetsResponse\x12\x41\n\x10selected_targets\x18\x01 \x03(\x0b\x32\'.chromiumos.test.api.ddd.SelectedTarget\x12\x41\n\x0fskipped_classes\x18\x02 \x03(\x0b\x32(.chromiumos.test.api.ddd.SkippedEqcClass\x12=\n\x0bgroup_stats\x18\x03 \x03(\x0b\x32(.chromiumos.test.api.ddd.GroupClassStats\x12;\n\x08metadata\x18\x04 \x01(\x0b\x32).chromiumos.test.api.ddd.ResponseMetadata\x12V\n\x0b\x65qc_classes\x18\x05 \x03(\x0b\x32\x41.chromiumos.test.api.ddd.SelectEqcTargetsResponse.EqcClassesEntry\x1aT\n\x0f\x45qcClassesEntry\x12\x0b\n\x03key\x18\x01 \x01(\t\x12\x30\n\x05value\x18\x02 \x01(\x0b\x32!.chromiumos.test.api.ddd.EqcClass:\x02\x38\x01\"m\n\x0f\x45xpressionGroup\x12\x10\n\x08group_id\x18\x01 \x01(\t\x12\x18\n\x10variant_category\x18\x02 \x01(\t\x12\x14\n\x0c\x64\x65pendencies\x18\x03 \x03(\t\x12\x18\n\x10requests_per_eqc\x18\x04 \x01(\x05\"E\n\x0f\x43\x61ndidateTarget\x12\r\n\x05\x62oard\x18\x01 \x01(\t\x12\r\n\x05model\x18\x02 \x01(\t\x12\x14\n\x0c\x62uild_target\x18\x03 \x01(\t\"D\n\x0cStaticDevice\x12\r\n\x05model\x18\x01 \x01(\t\x12\x0c\n\x04hwid\x18\x02 \x01(\t\x12\x17\n\x0fswarming_labels\x18\x03 \x03(\t\"\xbb\x01\n\x15SolvedExpressionGroup\x12\x10\n\x08group_id\x18\x01 \x01(\t\x12\x32\n\x07\x63lasses\x18\x02 \x03(\x0b\x32!.chromiumos.test.api.ddd.EqcClass\x12#\n\x1b\x65valuated_combination_count\x18\x03 \x01(\x03\x12\x1b\n\x13matched_class_count\x18\x04 \x01(\x05\x12\x1a\n\x12solution_cache_hit\x18\x05 \x01(\x08\"\xf7\x01\n\x0eSelectedTarget\x12\r\n\x05\x62oard\x18\x01 \x01(\t\x12\r\n\x05model\x18\x02 \x01(\t\x12\x15\n\rselected_hwid\x18\x03 \x01(\t\x12\x17\n\x0fswarming_labels\x18\x04 \x03(\t\x12\x15\n\rmust_pin_hwid\x18\x05 \x01(\x08\x12\x16\n\x0e\x66ree_dut_count\x18\x06 \x01(\x05\x12\x17\n\x0ftotal_dut_count\x18\x07 \x01(\x05\x12\x39\n\x0c\x63overed_eqcs\x18\x08 \x03(\x0b\x32#.chromiumos.test.api.ddd.CoveredEqc\x12\x14\n\x0c\x62uild_target\x18\t \x01(\t\"\xb9\x01\n\nCoveredEqc\x12\x10\n\x08group_id\x18\x01 \x01(\t\x12\x38\n\teqc_class\x18\x02 \x01(\x0b\x32!.chromiumos.test.api.ddd.EqcClassB\x02\x18\x01\x12\x39\n\rtarget_in_eqc\x18\x03 \x01(\x0b\x32\".chromiumos.test.api.ddd.EqcTarget\x12\x12\n\nproxied_to\x18\x04 \x01(\t\x12\x10\n\x08\x65qc_hash\x18\x05 \x01(\t\"\xb5\x01\n\x0fSkippedEqcClass\x12\x10\n\x08group_id\x18\x01 \x01(\t\x12\x38\n\teqc_class\x18\x02 \x01(\x0b\x32!.chromiumos.test.api.ddd.EqcClassB\x02\x18\x01\x12\x33\n\x06reason\x18\x03 \x01(\x0e\x32#.chromiumos.test.api.ddd.SkipReason\x12\x0f\n\x07\x64\x65tails\x18\x04 \x01(\t\x12\x10\n\x08\x65qc_hash\x18\x05 \x01(\t\"\x81\x01\n\x0fGroupClassStats\x12\x10\n\x08group_id\x18\x01 \x01(\t\x12#\n\x1b\x65valuated_combination_count\x18\x02 \x01(\x03\x12\x1b\n\x13matched_class_count\x18\x03 \x01(\x05\x12\x1a\n\x12solution_cache_hit\x18\x04 \x01(\x08\"\x88\x02\n\x08\x45qcClass\x12\x10\n\x08\x65qc_hash\x18\x01 \x01(\t\x12\x10\n\x08\x65qc_name\x18\x02 \x01(\t\x12\x1f\n\x17\x65qc_category_expression\x18\x03 \x01(\t\x12L\n\x0e\x65qc_dimensions\x18\x04 \x03(\x0b\x32\x34.chromiumos.test.api.ddd.EqcClass.EqcDimensionsEntry\x12\x33\n\x07targets\x18\x05 \x03(\x0b\x32\".chromiumos.test.api.ddd.EqcTarget\x1a\x34\n\x12\x45qcDimensionsEntry\x12\x0b\n\x03key\x18\x01 \x01(\t\x12\r\n\x05value\x18\x02 \x01(\t:\x02\x38\x01\"t\n\tEqcTarget\x12\r\n\x05\x62oard\x18\x01 \x01(\t\x12\r\n\x05model\x18\x02 \x01(\t\x12\x17\n\x0fswarming_labels\x18\x03 \x03(\t\x12\r\n\x05hwids\x18\x04 \x03(\t\x12!\n\x19model_spans_multiple_eqcs\x18\x05 \x01(\x08\"\x9c\x01\n\x10ResponseMetadata\x12\x18\n\x10service_revision\x18\x01 \x01(\t\x12\x37\n\x13inventory_load_time\x18\x02 \x01(\x0b\x32\x1a.google.protobuf.Timestamp\x12\x35\n\x11\x61vailability_time\x18\x03 \x01(\x0b\x32\x1a.google.protobuf.Timestamp*n\n\nSkipReason\x12\x1b\n\x17SKIP_REASON_UNSPECIFIED\x10\x00\x12#\n\x1fSKIP_REASON_NO_CANDIDATE_TARGET\x10\x01\x12\x1e\n\x1aSKIP_REASON_NO_DUTS_IN_LAB\x10\x02\x32\xff\x01\n\x0e\x43rosDddService\x12t\n\x0fSolveExpression\x12/.chromiumos.test.api.ddd.SolveExpressionRequest\x1a\x30.chromiumos.test.api.ddd.SolveExpressionResponse\x12w\n\x10SelectEqcTargets\x12\x30.chromiumos.test.api.ddd.SelectEqcTargetsRequest\x1a\x31.chromiumos.test.api.ddd.SelectEqcTargetsResponseBMB\x18\x43rosDddServiceOuterClassZ1go.chromium.org/chromiumos/config/go/test/api/dddb\x06proto3'
+  serialized_pb=b'\n.chromiumos/test/api/ddd/cros_ddd_service.proto\x12\x17\x63hromiumos.test.api.ddd\x1a\x1fgoogle/protobuf/timestamp.proto\"\xd1\x02\n\x16SolveExpressionRequest\x12\x0c\n\x04pool\x18\x01 \x01(\t\x12\x38\n\x06groups\x18\x02 \x03(\x0b\x32(.chromiumos.test.api.ddd.ExpressionGroup\x12\x43\n\x11\x63\x61ndidate_targets\x18\x03 \x03(\x0b\x32(.chromiumos.test.api.ddd.CandidateTarget\x12\"\n\x1amax_evaluated_combinations\x18\x04 \x01(\x03\x12\x13\n\x0b\x63ounts_only\x18\x05 \x01(\x08\x12\x12\n\nrequest_id\x18\x06 \x01(\t\x12=\n\x0estatic_devices\x18\x07 \x03(\x0b\x32%.chromiumos.test.api.ddd.StaticDevice\x12\x1e\n\x16include_pool_inventory\x18\x08 \x01(\x08\"\xb4\x01\n\x17SolveExpressionResponse\x12>\n\x06groups\x18\x01 \x03(\x0b\x32..chromiumos.test.api.ddd.SolvedExpressionGroup\x12\x1c\n\x14unrecognized_devices\x18\x02 \x03(\t\x12;\n\x08metadata\x18\x03 \x01(\x0b\x32).chromiumos.test.api.ddd.ResponseMetadata\"\x87\x04\n\x17SelectEqcTargetsRequest\x12\x0c\n\x04pool\x18\x01 \x01(\t\x12\x38\n\x06groups\x18\x02 \x03(\x0b\x32(.chromiumos.test.api.ddd.ExpressionGroup\x12\x43\n\x11\x63\x61ndidate_targets\x18\x03 \x03(\x0b\x32(.chromiumos.test.api.ddd.CandidateTarget\x12\x18\n\x10requests_per_eqc\x18\x04 \x01(\x05\x12\"\n\x1amax_evaluated_combinations\x18\x05 \x01(\x03\x12\x12\n\nrequest_id\x18\x06 \x01(\t\x12\x43\n\x12pre_solved_targets\x18\x07 \x03(\x0b\x32\'.chromiumos.test.api.ddd.SelectedTarget\x12i\n\x16pre_solved_eqc_classes\x18\x08 \x03(\x0b\x32I.chromiumos.test.api.ddd.SelectEqcTargetsRequest.PreSolvedEqcClassesEntry\x1a]\n\x18PreSolvedEqcClassesEntry\x12\x0b\n\x03key\x18\x01 \x01(\t\x12\x30\n\x05value\x18\x02 \x01(\x0b\x32!.chromiumos.test.api.ddd.EqcClass:\x02\x38\x01\"\xca\x03\n\x18SelectEqcTargetsResponse\x12\x41\n\x10selected_targets\x18\x01 \x03(\x0b\x32\'.chromiumos.test.api.ddd.SelectedTarget\x12\x41\n\x0fskipped_classes\x18\x02 \x03(\x0b\x32(.chromiumos.test.api.ddd.SkippedEqcClass\x12=\n\x0bgroup_stats\x18\x03 \x03(\x0b\x32(.chromiumos.test.api.ddd.GroupClassStats\x12;\n\x08metadata\x18\x04 \x01(\x0b\x32).chromiumos.test.api.ddd.ResponseMetadata\x12V\n\x0b\x65qc_classes\x18\x05 \x03(\x0b\x32\x41.chromiumos.test.api.ddd.SelectEqcTargetsResponse.EqcClassesEntry\x1aT\n\x0f\x45qcClassesEntry\x12\x0b\n\x03key\x18\x01 \x01(\t\x12\x30\n\x05value\x18\x02 \x01(\x0b\x32!.chromiumos.test.api.ddd.EqcClass:\x02\x38\x01\"m\n\x0f\x45xpressionGroup\x12\x10\n\x08group_id\x18\x01 \x01(\t\x12\x18\n\x10variant_category\x18\x02 \x01(\t\x12\x14\n\x0c\x64\x65pendencies\x18\x03 \x03(\t\x12\x18\n\x10requests_per_eqc\x18\x04 \x01(\x05\"V\n\x0f\x43\x61ndidateTarget\x12\r\n\x05\x62oard\x18\x01 \x01(\t\x12\r\n\x05model\x18\x02 \x01(\t\x12\x14\n\x0c\x62uild_target\x18\x03 \x01(\t\x12\x0f\n\x07product\x18\x04 \x01(\t\"D\n\x0cStaticDevice\x12\r\n\x05model\x18\x01 \x01(\t\x12\x0c\n\x04hwid\x18\x02 \x01(\t\x12\x17\n\x0fswarming_labels\x18\x03 \x03(\t\"\xbb\x01\n\x15SolvedExpressionGroup\x12\x10\n\x08group_id\x18\x01 \x01(\t\x12\x32\n\x07\x63lasses\x18\x02 \x03(\x0b\x32!.chromiumos.test.api.ddd.EqcClass\x12#\n\x1b\x65valuated_combination_count\x18\x03 \x01(\x03\x12\x1b\n\x13matched_class_count\x18\x04 \x01(\x05\x12\x1a\n\x12solution_cache_hit\x18\x05 \x01(\x08\"\xf7\x01\n\x0eSelectedTarget\x12\r\n\x05\x62oard\x18\x01 \x01(\t\x12\r\n\x05model\x18\x02 \x01(\t\x12\x15\n\rselected_hwid\x18\x03 \x01(\t\x12\x17\n\x0fswarming_labels\x18\x04 \x03(\t\x12\x15\n\rmust_pin_hwid\x18\x05 \x01(\x08\x12\x16\n\x0e\x66ree_dut_count\x18\x06 \x01(\x05\x12\x17\n\x0ftotal_dut_count\x18\x07 \x01(\x05\x12\x39\n\x0c\x63overed_eqcs\x18\x08 \x03(\x0b\x32#.chromiumos.test.api.ddd.CoveredEqc\x12\x14\n\x0c\x62uild_target\x18\t \x01(\t\"\xb9\x01\n\nCoveredEqc\x12\x10\n\x08group_id\x18\x01 \x01(\t\x12\x38\n\teqc_class\x18\x02 \x01(\x0b\x32!.chromiumos.test.api.ddd.EqcClassB\x02\x18\x01\x12\x39\n\rtarget_in_eqc\x18\x03 \x01(\x0b\x32\".chromiumos.test.api.ddd.EqcTarget\x12\x12\n\nproxied_to\x18\x04 \x01(\t\x12\x10\n\x08\x65qc_hash\x18\x05 \x01(\t\"\xb5\x01\n\x0fSkippedEqcClass\x12\x10\n\x08group_id\x18\x01 \x01(\t\x12\x38\n\teqc_class\x18\x02 \x01(\x0b\x32!.chromiumos.test.api.ddd.EqcClassB\x02\x18\x01\x12\x33\n\x06reason\x18\x03 \x01(\x0e\x32#.chromiumos.test.api.ddd.SkipReason\x12\x0f\n\x07\x64\x65tails\x18\x04 \x01(\t\x12\x10\n\x08\x65qc_hash\x18\x05 \x01(\t\"\x81\x01\n\x0fGroupClassStats\x12\x10\n\x08group_id\x18\x01 \x01(\t\x12#\n\x1b\x65valuated_combination_count\x18\x02 \x01(\x03\x12\x1b\n\x13matched_class_count\x18\x03 \x01(\x05\x12\x1a\n\x12solution_cache_hit\x18\x04 \x01(\x08\"\x88\x02\n\x08\x45qcClass\x12\x10\n\x08\x65qc_hash\x18\x01 \x01(\t\x12\x10\n\x08\x65qc_name\x18\x02 \x01(\t\x12\x1f\n\x17\x65qc_category_expression\x18\x03 \x01(\t\x12L\n\x0e\x65qc_dimensions\x18\x04 \x03(\x0b\x32\x34.chromiumos.test.api.ddd.EqcClass.EqcDimensionsEntry\x12\x33\n\x07targets\x18\x05 \x03(\x0b\x32\".chromiumos.test.api.ddd.EqcTarget\x1a\x34\n\x12\x45qcDimensionsEntry\x12\x0b\n\x03key\x18\x01 \x01(\t\x12\r\n\x05value\x18\x02 \x01(\t:\x02\x38\x01\" \n\x0cHwidProducts\x12\x10\n\x08products\x18\x01 \x03(\t\"\xa4\x02\n\tEqcTarget\x12\r\n\x05\x62oard\x18\x01 \x01(\t\x12\r\n\x05model\x18\x02 \x01(\t\x12\x17\n\x0fswarming_labels\x18\x03 \x03(\t\x12\r\n\x05hwids\x18\x04 \x03(\t\x12!\n\x19model_spans_multiple_eqcs\x18\x05 \x01(\x08\x12P\n\x10products_by_hwid\x18\x06 \x03(\x0b\x32\x36.chromiumos.test.api.ddd.EqcTarget.ProductsByHwidEntry\x1a\\\n\x13ProductsByHwidEntry\x12\x0b\n\x03key\x18\x01 \x01(\t\x12\x34\n\x05value\x18\x02 \x01(\x0b\x32%.chromiumos.test.api.ddd.HwidProducts:\x02\x38\x01\"\x9c\x01\n\x10ResponseMetadata\x12\x18\n\x10service_revision\x18\x01 \x01(\t\x12\x37\n\x13inventory_load_time\x18\x02 \x01(\x0b\x32\x1a.google.protobuf.Timestamp\x12\x35\n\x11\x61vailability_time\x18\x03 \x01(\x0b\x32\x1a.google.protobuf.Timestamp*n\n\nSkipReason\x12\x1b\n\x17SKIP_REASON_UNSPECIFIED\x10\x00\x12#\n\x1fSKIP_REASON_NO_CANDIDATE_TARGET\x10\x01\x12\x1e\n\x1aSKIP_REASON_NO_DUTS_IN_LAB\x10\x02\x32\xff\x01\n\x0e\x43rosDddService\x12t\n\x0fSolveExpression\x12/.chromiumos.test.api.ddd.SolveExpressionRequest\x1a\x30.chromiumos.test.api.ddd.SolveExpressionResponse\x12w\n\x10SelectEqcTargets\x12\x30.chromiumos.test.api.ddd.SelectEqcTargetsRequest\x1a\x31.chromiumos.test.api.ddd.SelectEqcTargetsResponseBMB\x18\x43rosDddServiceOuterClassZ1go.chromium.org/chromiumos/config/go/test/api/dddb\x06proto3'
   ,
   dependencies=[google_dot_protobuf_dot_timestamp__pb2.DESCRIPTOR,])
 
@@ -50,8 +50,8 @@ _SKIPREASON = _descriptor.EnumDescriptor(
   ],
   containing_type=None,
   serialized_options=None,
-  serialized_start=3354,
-  serialized_end=3464,
+  serialized_start=3582,
+  serialized_end=3692,
 )
 _sym_db.RegisterEnumDescriptor(_SKIPREASON)
 
@@ -488,6 +488,13 @@ _CANDIDATETARGET = _descriptor.Descriptor(
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
+    _descriptor.FieldDescriptor(
+      name='product', full_name='chromiumos.test.api.ddd.CandidateTarget.product', index=3,
+      number=4, type=9, cpp_type=9, label=1,
+      has_default_value=False, default_value=b"".decode('utf-8'),
+      message_type=None, enum_type=None, containing_type=None,
+      is_extension=False, extension_scope=None,
+      serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
   ],
   extensions=[
   ],
@@ -501,7 +508,7 @@ _CANDIDATETARGET = _descriptor.Descriptor(
   oneofs=[
   ],
   serialized_start=1725,
-  serialized_end=1794,
+  serialized_end=1811,
 )
 
 
@@ -546,8 +553,8 @@ _STATICDEVICE = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=1796,
-  serialized_end=1864,
+  serialized_start=1813,
+  serialized_end=1881,
 )
 
 
@@ -606,8 +613,8 @@ _SOLVEDEXPRESSIONGROUP = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=1867,
-  serialized_end=2054,
+  serialized_start=1884,
+  serialized_end=2071,
 )
 
 
@@ -694,8 +701,8 @@ _SELECTEDTARGET = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=2057,
-  serialized_end=2304,
+  serialized_start=2074,
+  serialized_end=2321,
 )
 
 
@@ -754,8 +761,8 @@ _COVEREDEQC = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=2307,
-  serialized_end=2492,
+  serialized_start=2324,
+  serialized_end=2509,
 )
 
 
@@ -814,8 +821,8 @@ _SKIPPEDEQCCLASS = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=2495,
-  serialized_end=2676,
+  serialized_start=2512,
+  serialized_end=2693,
 )
 
 
@@ -867,8 +874,8 @@ _GROUPCLASSSTATS = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=2679,
-  serialized_end=2808,
+  serialized_start=2696,
+  serialized_end=2825,
 )
 
 
@@ -906,8 +913,8 @@ _EQCCLASS_EQCDIMENSIONSENTRY = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=3023,
-  serialized_end=3075,
+  serialized_start=3040,
+  serialized_end=3092,
 )
 
 _EQCCLASS = _descriptor.Descriptor(
@@ -965,10 +972,80 @@ _EQCCLASS = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=2811,
-  serialized_end=3075,
+  serialized_start=2828,
+  serialized_end=3092,
 )
 
+
+_HWIDPRODUCTS = _descriptor.Descriptor(
+  name='HwidProducts',
+  full_name='chromiumos.test.api.ddd.HwidProducts',
+  filename=None,
+  file=DESCRIPTOR,
+  containing_type=None,
+  create_key=_descriptor._internal_create_key,
+  fields=[
+    _descriptor.FieldDescriptor(
+      name='products', full_name='chromiumos.test.api.ddd.HwidProducts.products', index=0,
+      number=1, type=9, cpp_type=9, label=3,
+      has_default_value=False, default_value=[],
+      message_type=None, enum_type=None, containing_type=None,
+      is_extension=False, extension_scope=None,
+      serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
+  ],
+  extensions=[
+  ],
+  nested_types=[],
+  enum_types=[
+  ],
+  serialized_options=None,
+  is_extendable=False,
+  syntax='proto3',
+  extension_ranges=[],
+  oneofs=[
+  ],
+  serialized_start=3094,
+  serialized_end=3126,
+)
+
+
+_EQCTARGET_PRODUCTSBYHWIDENTRY = _descriptor.Descriptor(
+  name='ProductsByHwidEntry',
+  full_name='chromiumos.test.api.ddd.EqcTarget.ProductsByHwidEntry',
+  filename=None,
+  file=DESCRIPTOR,
+  containing_type=None,
+  create_key=_descriptor._internal_create_key,
+  fields=[
+    _descriptor.FieldDescriptor(
+      name='key', full_name='chromiumos.test.api.ddd.EqcTarget.ProductsByHwidEntry.key', index=0,
+      number=1, type=9, cpp_type=9, label=1,
+      has_default_value=False, default_value=b"".decode('utf-8'),
+      message_type=None, enum_type=None, containing_type=None,
+      is_extension=False, extension_scope=None,
+      serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
+    _descriptor.FieldDescriptor(
+      name='value', full_name='chromiumos.test.api.ddd.EqcTarget.ProductsByHwidEntry.value', index=1,
+      number=2, type=11, cpp_type=10, label=1,
+      has_default_value=False, default_value=None,
+      message_type=None, enum_type=None, containing_type=None,
+      is_extension=False, extension_scope=None,
+      serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
+  ],
+  extensions=[
+  ],
+  nested_types=[],
+  enum_types=[
+  ],
+  serialized_options=b'8\001',
+  is_extendable=False,
+  syntax='proto3',
+  extension_ranges=[],
+  oneofs=[
+  ],
+  serialized_start=3329,
+  serialized_end=3421,
+)
 
 _EQCTARGET = _descriptor.Descriptor(
   name='EqcTarget',
@@ -1013,10 +1090,17 @@ _EQCTARGET = _descriptor.Descriptor(
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
+    _descriptor.FieldDescriptor(
+      name='products_by_hwid', full_name='chromiumos.test.api.ddd.EqcTarget.products_by_hwid', index=5,
+      number=6, type=11, cpp_type=10, label=3,
+      has_default_value=False, default_value=[],
+      message_type=None, enum_type=None, containing_type=None,
+      is_extension=False, extension_scope=None,
+      serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
   ],
   extensions=[
   ],
-  nested_types=[],
+  nested_types=[_EQCTARGET_PRODUCTSBYHWIDENTRY, ],
   enum_types=[
   ],
   serialized_options=None,
@@ -1025,8 +1109,8 @@ _EQCTARGET = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=3077,
-  serialized_end=3193,
+  serialized_start=3129,
+  serialized_end=3421,
 )
 
 
@@ -1071,8 +1155,8 @@ _RESPONSEMETADATA = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=3196,
-  serialized_end=3352,
+  serialized_start=3424,
+  serialized_end=3580,
 )
 
 _SOLVEEXPRESSIONREQUEST.fields_by_name['groups'].message_type = _EXPRESSIONGROUP
@@ -1102,6 +1186,9 @@ _SKIPPEDEQCCLASS.fields_by_name['reason'].enum_type = _SKIPREASON
 _EQCCLASS_EQCDIMENSIONSENTRY.containing_type = _EQCCLASS
 _EQCCLASS.fields_by_name['eqc_dimensions'].message_type = _EQCCLASS_EQCDIMENSIONSENTRY
 _EQCCLASS.fields_by_name['targets'].message_type = _EQCTARGET
+_EQCTARGET_PRODUCTSBYHWIDENTRY.fields_by_name['value'].message_type = _HWIDPRODUCTS
+_EQCTARGET_PRODUCTSBYHWIDENTRY.containing_type = _EQCTARGET
+_EQCTARGET.fields_by_name['products_by_hwid'].message_type = _EQCTARGET_PRODUCTSBYHWIDENTRY
 _RESPONSEMETADATA.fields_by_name['inventory_load_time'].message_type = google_dot_protobuf_dot_timestamp__pb2._TIMESTAMP
 _RESPONSEMETADATA.fields_by_name['availability_time'].message_type = google_dot_protobuf_dot_timestamp__pb2._TIMESTAMP
 DESCRIPTOR.message_types_by_name['SolveExpressionRequest'] = _SOLVEEXPRESSIONREQUEST
@@ -1117,6 +1204,7 @@ DESCRIPTOR.message_types_by_name['CoveredEqc'] = _COVEREDEQC
 DESCRIPTOR.message_types_by_name['SkippedEqcClass'] = _SKIPPEDEQCCLASS
 DESCRIPTOR.message_types_by_name['GroupClassStats'] = _GROUPCLASSSTATS
 DESCRIPTOR.message_types_by_name['EqcClass'] = _EQCCLASS
+DESCRIPTOR.message_types_by_name['HwidProducts'] = _HWIDPRODUCTS
 DESCRIPTOR.message_types_by_name['EqcTarget'] = _EQCTARGET
 DESCRIPTOR.message_types_by_name['ResponseMetadata'] = _RESPONSEMETADATA
 DESCRIPTOR.enum_types_by_name['SkipReason'] = _SKIPREASON
@@ -1237,12 +1325,27 @@ EqcClass = _reflection.GeneratedProtocolMessageType('EqcClass', (_message.Messag
 _sym_db.RegisterMessage(EqcClass)
 _sym_db.RegisterMessage(EqcClass.EqcDimensionsEntry)
 
+HwidProducts = _reflection.GeneratedProtocolMessageType('HwidProducts', (_message.Message,), {
+  'DESCRIPTOR' : _HWIDPRODUCTS,
+  '__module__' : 'chromiumos.test.api.ddd.cros_ddd_service_pb2'
+  # @@protoc_insertion_point(class_scope:chromiumos.test.api.ddd.HwidProducts)
+  })
+_sym_db.RegisterMessage(HwidProducts)
+
 EqcTarget = _reflection.GeneratedProtocolMessageType('EqcTarget', (_message.Message,), {
+
+  'ProductsByHwidEntry' : _reflection.GeneratedProtocolMessageType('ProductsByHwidEntry', (_message.Message,), {
+    'DESCRIPTOR' : _EQCTARGET_PRODUCTSBYHWIDENTRY,
+    '__module__' : 'chromiumos.test.api.ddd.cros_ddd_service_pb2'
+    # @@protoc_insertion_point(class_scope:chromiumos.test.api.ddd.EqcTarget.ProductsByHwidEntry)
+    })
+  ,
   'DESCRIPTOR' : _EQCTARGET,
   '__module__' : 'chromiumos.test.api.ddd.cros_ddd_service_pb2'
   # @@protoc_insertion_point(class_scope:chromiumos.test.api.ddd.EqcTarget)
   })
 _sym_db.RegisterMessage(EqcTarget)
+_sym_db.RegisterMessage(EqcTarget.ProductsByHwidEntry)
 
 ResponseMetadata = _reflection.GeneratedProtocolMessageType('ResponseMetadata', (_message.Message,), {
   'DESCRIPTOR' : _RESPONSEMETADATA,
@@ -1258,6 +1361,7 @@ _SELECTEQCTARGETSRESPONSE_EQCCLASSESENTRY._options = None
 _COVEREDEQC.fields_by_name['eqc_class']._options = None
 _SKIPPEDEQCCLASS.fields_by_name['eqc_class']._options = None
 _EQCCLASS_EQCDIMENSIONSENTRY._options = None
+_EQCTARGET_PRODUCTSBYHWIDENTRY._options = None
 
 _CROSDDDSERVICE = _descriptor.ServiceDescriptor(
   name='CrosDddService',
@@ -1266,8 +1370,8 @@ _CROSDDDSERVICE = _descriptor.ServiceDescriptor(
   index=0,
   serialized_options=None,
   create_key=_descriptor._internal_create_key,
-  serialized_start=3467,
-  serialized_end=3722,
+  serialized_start=3695,
+  serialized_end=3950,
   methods=[
   _descriptor.MethodDescriptor(
     name='SolveExpression',

@@ -35108,6 +35108,13 @@
               "name": "build_target",
               "number": 3,
               "type": "TYPE_STRING"
+            },
+            {
+              "jsonName": "product",
+              "label": "LABEL_OPTIONAL",
+              "name": "product",
+              "number": 4,
+              "type": "TYPE_STRING"
             }
           ],
           "name": "CandidateTarget"
@@ -35440,6 +35447,18 @@
         {
           "field": [
             {
+              "jsonName": "products",
+              "label": "LABEL_REPEATED",
+              "name": "products",
+              "number": 1,
+              "type": "TYPE_STRING"
+            }
+          ],
+          "name": "HwidProducts"
+        },
+        {
+          "field": [
+            {
               "jsonName": "board",
               "label": "LABEL_OPTIONAL",
               "name": "board",
@@ -35473,9 +35492,42 @@
               "name": "model_spans_multiple_eqcs",
               "number": 5,
               "type": "TYPE_BOOL"
+            },
+            {
+              "jsonName": "productsByHwid",
+              "label": "LABEL_REPEATED",
+              "name": "products_by_hwid",
+              "number": 6,
+              "type": "TYPE_MESSAGE",
+              "typeName": ".chromiumos.test.api.ddd.EqcTarget.ProductsByHwidEntry"
             }
           ],
-          "name": "EqcTarget"
+          "name": "EqcTarget",
+          "nestedType": [
+            {
+              "field": [
+                {
+                  "jsonName": "key",
+                  "label": "LABEL_OPTIONAL",
+                  "name": "key",
+                  "number": 1,
+                  "type": "TYPE_STRING"
+                },
+                {
+                  "jsonName": "value",
+                  "label": "LABEL_OPTIONAL",
+                  "name": "value",
+                  "number": 2,
+                  "type": "TYPE_MESSAGE",
+                  "typeName": ".chromiumos.test.api.ddd.HwidProducts"
+                }
+              ],
+              "name": "ProductsByHwidEntry",
+              "options": {
+                "mapEntry": true
+              }
+            }
+          ]
         },
         {
           "field": [

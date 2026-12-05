@@ -13,15 +13,13 @@ option java_outer_classname = "CrosDddServiceOuterClass";
 
 // Errors (both RPCs, all-or-nothing across groups):
 //   INVALID_ARGUMENT: malformed request/group/group_id, requests_per_eqc > 10,
-//     conflicting CandidateTarget build_targets, or a group exceeded
-//     max_evaluated_combinations (or --max-evaluated-combinations) during
-//     flattening; BadRequest/ErrorInfo reports group_id, count reached, limit
-//     and subcategory-product upper bound. Do not retry unchanged.
+//     conflicting SelectEqcTargets CandidateTarget build_targets, or a group
+//     exceeded max_evaluated_combinations (or --max-evaluated-combinations)
+//     during flattening; BadRequest/ErrorInfo reports group_id, count reached,
+//     limit and subcategory-product upper bound. Do not retry unchanged.
 //   UNAVAILABLE: the inventory (BigQuery) or live DUT availability couldn't be
 //     read. Nothing partial is returned. Retry with backoff.
-//   UNIMPLEMENTED: optional features not yet enabled on the serving revision
-//     (for example, SelectEqcTargets with non-empty pre_solved_targets until
-//     validation/echo mode lands).
+//   UNIMPLEMENTED: optional features not yet enabled on the serving revision.
 service CrosDddService {
   // EqC partitioning only: solves one or more 3D variant-category groups and
   // returns every resulting EqC, all matching base-image targets, and counts.
@@ -48,8 +46,10 @@ message SolveExpressionRequest {
   string pool = 1;
   // One or more (variant_category, dependencies) groups to solve.
   repeated ExpressionGroup groups = 2;
-  // Optional: only return these (board, model) targets of the pool above.
-  // Empty = every target in the pool.
+  // Optional: only return targets matching at least one CandidateTarget entry
+  // (non-empty board, model, and product fields within an entry are ANDed;
+  // entries are ORed). Applies uniformly to pool, static_devices, and union
+  // solves. Empty = every target in the effective inventory.
   repeated CandidateTarget candidate_targets = 3;
   // Optional cap on candidate combinations tested in the flattening loop per
   // group, including per-request memo hits and enforced on cache hits too.
@@ -91,7 +91,9 @@ message SelectEqcTargetsRequest {
   repeated ExpressionGroup groups = 2;
   // Optional: targets of the pool above that the caller can run on (for
   // example, targets with a ready build). Each EqC's targets are intersected
-  // with this list. Empty = every target in the pool is a candidate.
+  // with this list. Empty = every target in the pool is a candidate. Each
+  // entry must set non-empty board and leave product empty (INVALID_ARGUMENT
+  // otherwise).
   repeated CandidateTarget candidate_targets = 3;
   // Default targets to pick per EqC when ExpressionGroup.requests_per_eqc is
   // 0 (default 1; max 10, matching CTPv2 middle_out maxIterations; values < 0
@@ -118,22 +120,23 @@ message SelectEqcTargetsRequest {
   //     unused. candidate_targets must be non-empty, and every CandidateTarget
   //     must specify non-empty board and model (board-only wildcards are
   //     rejected because pool inventory is not loaded). Each pre-solved target
-  //     must set board, model, selected_hwid, and non-empty covered_eqcs; match
-  //     an exact (board, model) entry in candidate_targets (including
-  //     build_target when set on both); and have valid "<key>:<value>"
-  //     swarming_labels (same syntax and normalization rule as
-  //     ExpressionGroup.dependencies). Each CoveredEqc must reference a
-  //     group_id in groups, specify a non-empty eqc_hash present in
+  //     must set board, model, unprefixed selected_hwid (no "|" model prefix),
+  //     and non-empty covered_eqcs without duplicate (group_id, eqc_hash)
+  //     entries; match an exact (board, model) entry in candidate_targets
+  //     (including build_target when set on both); and have valid
+  //     "<key>:<value>" swarming_labels (cut on the first ":", normalized with
+  //     the ExpressionGroup.dependencies prefix rule). Each CoveredEqc must
+  //     reference a group_id in groups, specify a non-empty eqc_hash present in
   //     pre_solved_eqc_classes (with the deprecated inline eqc_class field
   //     unset), resolve to an EqcClass whose eqc_category_expression matches
-  //     group.variant_category after compacting JSON whitespace (the same
-  //     normalization eqc_hash uses, so copying a prior response's eqc_classes
-  //     always round-trips), and have every comma-separated proxied_to entry
-  //     (when non-empty) be a valid "<device_name>.<product_name>" (non-empty
-  //     dot-separated parts, no duplicates or empty entries) whose
-  //     <device_name> matches a build_target prefix in candidate_targets
-  //     (allowing both model-level names and decoded hardware-descriptor
-  //     product names).
+  //     group.variant_category after canonical CategoryExpression JSON
+  //     normalization (the same normalization eqc_hash uses, so copying a prior
+  //     response's eqc_classes always round-trips), and have every
+  //     comma-separated proxied_to entry (when non-empty) be a valid
+  //     "<device_name>.<product_name>" (non-empty dot-separated parts, no
+  //     duplicates or empty entries) whose <device_name> matches a build_target
+  //     prefix in candidate_targets (allowing both model-level names and
+  //     decoded hardware-descriptor product names).
   //   - Echoed vs. normalized/replaced fields: must_pin_hwid, validated
   //     EqcClass entries (returned deduplicated in
   //     SelectEqcTargetsResponse.eqc_classes), and the remaining CoveredEqc
@@ -183,7 +186,7 @@ message SelectEqcTargetsResponse {
   // lists inside every CoveredEqc and SkippedEqcClass. When candidate_targets
   // is set, each EqcClass.targets lists only candidate targets (and is empty
   // for SKIP_REASON_NO_CANDIDATE_TARGET classes). If two groups share an
-  // eqc_hash and differ only in variant_category JSON whitespace,
+  // eqc_hash (for example, differing only in JSON formatting or field naming),
   // eqc_category_expression is taken from the first group in request order.
   map<string, EqcClass> eqc_classes = 5;
 }
@@ -216,21 +219,43 @@ message ExpressionGroup {
 // targets only; non-base ChromeOS image_variant filtering (such as
 // "-kernelnext") is not yet exposed.
 //
-// Duplicate entries for the same normalized (board, model) or board-only
-// (board, "") key with conflicting non-empty build_target values return
-// INVALID_ARGUMENT. Identical or empty + non-empty duplicates are allowed, and
-// an exact (board, model) entry's build_target takes precedence over a
-// board-only entry's build_target.
+// In SolveExpression, at least one of board, model, or product must be
+// non-empty (INVALID_ARGUMENT otherwise); non-empty fields within one entry are
+// ANDed, and multiple entries in candidate_targets are ORed (for example,
+// multiple entries for the same (board, model) with different product values
+// are allowed and ORed). SolveExpression ignores build_target (no build_target
+// conflict check).
+//
+// In SelectEqcTargets, board is required and product must be empty
+// (INVALID_ARGUMENT otherwise). Duplicate entries for the same normalized
+// (board, model) or board-only (board, "") key with conflicting non-empty
+// build_target values return INVALID_ARGUMENT. Identical or empty + non-empty
+// duplicates are allowed, and an exact (board, model) entry's build_target
+// takes precedence over a board-only entry's build_target.
 message CandidateTarget {
+  // Optional in SolveExpression when model or product is non-empty; required in
+  // SelectEqcTargets.
   string board = 1;
-  // Empty = every model of the board, as in the 3D filter today (for
+  // Empty = every model matching board/product, as in the 3D filter today (for
   // example, ChromeOS suites that request only a board).
   string model = 2;
-  // Resolved OS build target, e.g. "model_a-trunk_staging-userdebug" for a
-  // per-model target or "board_a-trunk_staging-userdebug" for a shared board
-  // target. Used to build "<device_name>.<product_name>" in proxied_to.
-  // Targets without a build_target are left out of proxied_to, as in CTPv2.
+  // SelectEqcTargets only (ignored by SolveExpression): resolved OS build
+  // target, e.g. "model_a-trunk_staging-userdebug" for a per-model target or
+  // "board_a-trunk_staging-userdebug" for a shared board target. Used to build
+  // "<device_name>.<product_name>" in proxied_to. Targets without a
+  // build_target are left out of proxied_to, as in CTPv2.
   string build_target = 3;
+  // SolveExpression only: optional bare product google_code_name, matched
+  // case-insensitively after trimming (e.g. "model_a_prod1"). When set, must be
+  // non-empty after trimming and contain only ASCII letters, digits, "_", and
+  // "-" (dotted "<device>.<product>" forms such as "model_a.model_a_prod1"
+  // return INVALID_ARGUMENT). Matches a target only when explicitly present in
+  // its decoded hardware-descriptor products list (no fallback to model when
+  // products is empty). Setting product on SelectEqcTargets returns
+  // INVALID_ARGUMENT. Callers must target a serving revision with product
+  // filtering enabled (older revisions ignore unknown field 4 when board is
+  // set, returning unfiltered HWIDs with empty products_by_hwid).
+  string product = 4;
 }
 
 // A caller-supplied device for local / Satlab / manual-testing solves without
@@ -359,8 +384,8 @@ message EqcClass {
   // The variant_category of the first group in request order that produced
   // this class (without dependencies), e.g.
   // '{"name": "ExampleSocWifiCategory"}'. When two groups in SelectEqcTargets
-  // differ only in JSON whitespace and share an eqc_hash, both resolve to this
-  // single EqcClass carrying the first group's string.
+  // produce equivalent canonical CategoryExpression JSON and share an eqc_hash,
+  // both resolve to this single EqcClass carrying the first group's string.
   // This is the string CTPv2 publishes as PublishKey "eqcCategoryExpression",
   // from which Tradefed's eqc_class and ResultDB's eqc_info derive, so
   // clients that publish 3D results should publish it unchanged. eqc_hash
@@ -378,6 +403,14 @@ message EqcClass {
   repeated EqcTarget targets = 5;
 }
 
+// Product google_code_names matched for a single HWID in EqcTarget.
+message HwidProducts {
+  // Sorted, deduplicated, normalized (trimmed and lowercased) product values
+  // from CandidateTarget entries whose non-empty board, model, and product
+  // fields all matched this HWID's decoded hardware descriptor.
+  repeated string products = 1;
+}
+
 // Base ChromeOS image ("<board>-release") or configless hardware-descriptor
 // target in an EqC.
 message EqcTarget {
@@ -386,12 +419,23 @@ message EqcTarget {
   // Swarming labels this target needs besides its HWID, as "<label>:<value>".
   // A client schedules with them, as CTPv2 does unless the suite sets its own.
   repeated string swarming_labels = 3;
-  // Distinct HWIDs (without model prefix) of this (board, model) in this EqC.
+  // Distinct HWIDs (without model prefix) of this (board, model) in this EqC
+  // that match candidate_targets (product entries filter individual HWIDs).
   repeated string hwids = 4;
   // True if this (board, model) also has HWIDs in other EqCs of the same
-  // group. Tells a client that schedules by model whether it must pin the run
-  // to selected_hwid (true) or can use any DUT of the model (false).
+  // group (computed across all base HWIDs of (board, model) before product
+  // filtering). Tells a client that schedules by model whether it must pin the
+  // run to selected_hwid (true) or can use any DUT of the model (false).
   bool model_spans_multiple_eqcs = 5;
+  // SolveExpression only: populated only when at least one CandidateTarget
+  // specifies a non-empty product. Keys are a subset of hwids (exact strings as
+  // they appear in hwids); HWIDs that only matched product-less CandidateTarget
+  // entries have no key. Each value lists the sorted, deduplicated, normalized
+  // (trimmed and lowercased) product values from CandidateTarget entries whose
+  // non-empty board, model, and product fields all matched that HWID's decoded
+  // hardware descriptor. Unset when product filtering is unused or in
+  // SelectEqcTargets, and never emits unrequested pool product names.
+  map<string, HwidProducts> products_by_hwid = 6;
 }
 
 // Which revision and data produced an answer. Use it to explain why two

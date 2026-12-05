@@ -8,15 +8,13 @@ from chromiumos.test.api.ddd import cros_ddd_service_pb2 as chromiumos_dot_test_
 class CrosDddServiceStub(object):
     """Errors (both RPCs, all-or-nothing across groups):
     INVALID_ARGUMENT: malformed request/group/group_id, requests_per_eqc > 10,
-    conflicting CandidateTarget build_targets, or a group exceeded
-    max_evaluated_combinations (or --max-evaluated-combinations) during
-    flattening; BadRequest/ErrorInfo reports group_id, count reached, limit
-    and subcategory-product upper bound. Do not retry unchanged.
+    conflicting SelectEqcTargets CandidateTarget build_targets, or a group
+    exceeded max_evaluated_combinations (or --max-evaluated-combinations)
+    during flattening; BadRequest/ErrorInfo reports group_id, count reached,
+    limit and subcategory-product upper bound. Do not retry unchanged.
     UNAVAILABLE: the inventory (BigQuery) or live DUT availability couldn't be
     read. Nothing partial is returned. Retry with backoff.
-    UNIMPLEMENTED: optional features not yet enabled on the serving revision
-    (for example, SelectEqcTargets with non-empty pre_solved_targets until
-    validation/echo mode lands).
+    UNIMPLEMENTED: optional features not yet enabled on the serving revision.
     """
 
     def __init__(self, channel):
@@ -40,15 +38,13 @@ class CrosDddServiceStub(object):
 class CrosDddServiceServicer(object):
     """Errors (both RPCs, all-or-nothing across groups):
     INVALID_ARGUMENT: malformed request/group/group_id, requests_per_eqc > 10,
-    conflicting CandidateTarget build_targets, or a group exceeded
-    max_evaluated_combinations (or --max-evaluated-combinations) during
-    flattening; BadRequest/ErrorInfo reports group_id, count reached, limit
-    and subcategory-product upper bound. Do not retry unchanged.
+    conflicting SelectEqcTargets CandidateTarget build_targets, or a group
+    exceeded max_evaluated_combinations (or --max-evaluated-combinations)
+    during flattening; BadRequest/ErrorInfo reports group_id, count reached,
+    limit and subcategory-product upper bound. Do not retry unchanged.
     UNAVAILABLE: the inventory (BigQuery) or live DUT availability couldn't be
     read. Nothing partial is returned. Retry with backoff.
-    UNIMPLEMENTED: optional features not yet enabled on the serving revision
-    (for example, SelectEqcTargets with non-empty pre_solved_targets until
-    validation/echo mode lands).
+    UNIMPLEMENTED: optional features not yet enabled on the serving revision.
     """
 
     def SolveExpression(self, request, context):
@@ -97,15 +93,13 @@ def add_CrosDddServiceServicer_to_server(servicer, server):
 class CrosDddService(object):
     """Errors (both RPCs, all-or-nothing across groups):
     INVALID_ARGUMENT: malformed request/group/group_id, requests_per_eqc > 10,
-    conflicting CandidateTarget build_targets, or a group exceeded
-    max_evaluated_combinations (or --max-evaluated-combinations) during
-    flattening; BadRequest/ErrorInfo reports group_id, count reached, limit
-    and subcategory-product upper bound. Do not retry unchanged.
+    conflicting SelectEqcTargets CandidateTarget build_targets, or a group
+    exceeded max_evaluated_combinations (or --max-evaluated-combinations)
+    during flattening; BadRequest/ErrorInfo reports group_id, count reached,
+    limit and subcategory-product upper bound. Do not retry unchanged.
     UNAVAILABLE: the inventory (BigQuery) or live DUT availability couldn't be
     read. Nothing partial is returned. Retry with backoff.
-    UNIMPLEMENTED: optional features not yet enabled on the serving revision
-    (for example, SelectEqcTargets with non-empty pre_solved_targets until
-    validation/echo mode lands).
+    UNIMPLEMENTED: optional features not yet enabled on the serving revision.
     """
 
     @staticmethod
