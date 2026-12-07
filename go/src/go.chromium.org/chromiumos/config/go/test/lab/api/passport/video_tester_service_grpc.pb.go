@@ -52,6 +52,15 @@ type VideoTesterServiceClient interface {
 	StartEventCapture(ctx context.Context, in *StartEventCaptureRequest, opts ...grpc.CallOption) (*StartEventCaptureResponse, error)
 	// Stop the event capture and optionally get the capture files.
 	StopEventCapture(ctx context.Context, in *StopEventCaptureRequest, opts ...grpc.CallOption) (*StopEventCaptureResponse, error)
+	// Pop and summarize buffered events without stopping capture. Drained events
+	// are removed from the capturer and will not appear in HTML reports from a
+	// subsequent StopEventCapture(generate_reports=true). Returns
+	// FAILED_PRECONDITION if event capture is not currently active.
+	DrainEventCapture(ctx context.Context, in *DrainEventCaptureRequest, opts ...grpc.CallOption) (*DrainEventCaptureResponse, error)
+	// Capture per-frame hardware CRCs from an active video stream (contiguous
+	// within each <=240-frame FIFO read batch). Blocks while holding the
+	// per-tester lock for roughly frame_count / refresh_rate.
+	CaptureFrameCrcs(ctx context.Context, in *CaptureFrameCrcsRequest, opts ...grpc.CallOption) (*CaptureFrameCrcsResponse, error)
 	// Power cycle the video tester.
 	PowerCycle(ctx context.Context, in *PowerCycleRequest, opts ...grpc.CallOption) (*PowerCycleResponse, error)
 }
@@ -199,6 +208,24 @@ func (c *videoTesterServiceClient) StopEventCapture(ctx context.Context, in *Sto
 	return out, nil
 }
 
+func (c *videoTesterServiceClient) DrainEventCapture(ctx context.Context, in *DrainEventCaptureRequest, opts ...grpc.CallOption) (*DrainEventCaptureResponse, error) {
+	out := new(DrainEventCaptureResponse)
+	err := c.cc.Invoke(ctx, "/chromiumos.test.lab.api.passport.VideoTesterService/DrainEventCapture", in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *videoTesterServiceClient) CaptureFrameCrcs(ctx context.Context, in *CaptureFrameCrcsRequest, opts ...grpc.CallOption) (*CaptureFrameCrcsResponse, error) {
+	out := new(CaptureFrameCrcsResponse)
+	err := c.cc.Invoke(ctx, "/chromiumos.test.lab.api.passport.VideoTesterService/CaptureFrameCrcs", in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 func (c *videoTesterServiceClient) PowerCycle(ctx context.Context, in *PowerCycleRequest, opts ...grpc.CallOption) (*PowerCycleResponse, error) {
 	out := new(PowerCycleResponse)
 	err := c.cc.Invoke(ctx, "/chromiumos.test.lab.api.passport.VideoTesterService/PowerCycle", in, out, opts...)
@@ -242,6 +269,15 @@ type VideoTesterServiceServer interface {
 	StartEventCapture(context.Context, *StartEventCaptureRequest) (*StartEventCaptureResponse, error)
 	// Stop the event capture and optionally get the capture files.
 	StopEventCapture(context.Context, *StopEventCaptureRequest) (*StopEventCaptureResponse, error)
+	// Pop and summarize buffered events without stopping capture. Drained events
+	// are removed from the capturer and will not appear in HTML reports from a
+	// subsequent StopEventCapture(generate_reports=true). Returns
+	// FAILED_PRECONDITION if event capture is not currently active.
+	DrainEventCapture(context.Context, *DrainEventCaptureRequest) (*DrainEventCaptureResponse, error)
+	// Capture per-frame hardware CRCs from an active video stream (contiguous
+	// within each <=240-frame FIFO read batch). Blocks while holding the
+	// per-tester lock for roughly frame_count / refresh_rate.
+	CaptureFrameCrcs(context.Context, *CaptureFrameCrcsRequest) (*CaptureFrameCrcsResponse, error)
 	// Power cycle the video tester.
 	PowerCycle(context.Context, *PowerCycleRequest) (*PowerCycleResponse, error)
 }
@@ -294,6 +330,12 @@ func (UnimplementedVideoTesterServiceServer) StartEventCapture(context.Context, 
 }
 func (UnimplementedVideoTesterServiceServer) StopEventCapture(context.Context, *StopEventCaptureRequest) (*StopEventCaptureResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method StopEventCapture not implemented")
+}
+func (UnimplementedVideoTesterServiceServer) DrainEventCapture(context.Context, *DrainEventCaptureRequest) (*DrainEventCaptureResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method DrainEventCapture not implemented")
+}
+func (UnimplementedVideoTesterServiceServer) CaptureFrameCrcs(context.Context, *CaptureFrameCrcsRequest) (*CaptureFrameCrcsResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method CaptureFrameCrcs not implemented")
 }
 func (UnimplementedVideoTesterServiceServer) PowerCycle(context.Context, *PowerCycleRequest) (*PowerCycleResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method PowerCycle not implemented")
@@ -580,6 +622,42 @@ func _VideoTesterService_StopEventCapture_Handler(srv interface{}, ctx context.C
 	return interceptor(ctx, in, info, handler)
 }
 
+func _VideoTesterService_DrainEventCapture_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(DrainEventCaptureRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(VideoTesterServiceServer).DrainEventCapture(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: "/chromiumos.test.lab.api.passport.VideoTesterService/DrainEventCapture",
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(VideoTesterServiceServer).DrainEventCapture(ctx, req.(*DrainEventCaptureRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _VideoTesterService_CaptureFrameCrcs_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(CaptureFrameCrcsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(VideoTesterServiceServer).CaptureFrameCrcs(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: "/chromiumos.test.lab.api.passport.VideoTesterService/CaptureFrameCrcs",
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(VideoTesterServiceServer).CaptureFrameCrcs(ctx, req.(*CaptureFrameCrcsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _VideoTesterService_PowerCycle_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(PowerCycleRequest)
 	if err := dec(in); err != nil {
@@ -664,6 +742,14 @@ var VideoTesterService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "StopEventCapture",
 			Handler:    _VideoTesterService_StopEventCapture_Handler,
+		},
+		{
+			MethodName: "DrainEventCapture",
+			Handler:    _VideoTesterService_DrainEventCapture_Handler,
+		},
+		{
+			MethodName: "CaptureFrameCrcs",
+			Handler:    _VideoTesterService_CaptureFrameCrcs_Handler,
 		},
 		{
 			MethodName: "PowerCycle",

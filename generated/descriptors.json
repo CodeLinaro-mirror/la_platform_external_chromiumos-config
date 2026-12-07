@@ -50030,6 +50030,39 @@
         {
           "field": [
             {
+              "jsonName": "hpdEvents",
+              "label": "LABEL_OPTIONAL",
+              "name": "hpd_events",
+              "number": 1,
+              "type": "TYPE_BOOL"
+            },
+            {
+              "jsonName": "i2cEvents",
+              "label": "LABEL_OPTIONAL",
+              "name": "i2c_events",
+              "number": 2,
+              "type": "TYPE_BOOL"
+            },
+            {
+              "jsonName": "infoFrameEvents",
+              "label": "LABEL_OPTIONAL",
+              "name": "info_frame_events",
+              "number": 3,
+              "type": "TYPE_BOOL"
+            },
+            {
+              "jsonName": "cecEvents",
+              "label": "LABEL_OPTIONAL",
+              "name": "cec_events",
+              "number": 4,
+              "type": "TYPE_BOOL"
+            }
+          ],
+          "name": "HdRxEventCaptureConfig"
+        },
+        {
+          "field": [
+            {
               "jsonName": "id",
               "label": "LABEL_OPTIONAL",
               "name": "id",
@@ -50051,12 +50084,88 @@
               "number": 3,
               "type": "TYPE_MESSAGE",
               "typeName": ".chromiumos.test.lab.api.passport.DpTxEventCaptureConfig"
+            },
+            {
+              "jsonName": "hdrxConfig",
+              "label": "LABEL_OPTIONAL",
+              "name": "hdrx_config",
+              "number": 4,
+              "type": "TYPE_MESSAGE",
+              "typeName": ".chromiumos.test.lab.api.passport.HdRxEventCaptureConfig"
             }
           ],
           "name": "StartEventCaptureRequest"
         },
         {
           "name": "StartEventCaptureResponse"
+        },
+        {
+          "field": [
+            {
+              "jsonName": "totalEvents",
+              "label": "LABEL_OPTIONAL",
+              "name": "total_events",
+              "number": 1,
+              "type": "TYPE_UINT32"
+            },
+            {
+              "jsonName": "hpdEvents",
+              "label": "LABEL_OPTIONAL",
+              "name": "hpd_events",
+              "number": 2,
+              "type": "TYPE_UINT32"
+            },
+            {
+              "jsonName": "dpMsaChangeEvents",
+              "label": "LABEL_OPTIONAL",
+              "name": "dp_msa_change_events",
+              "number": 3,
+              "type": "TYPE_UINT32"
+            },
+            {
+              "jsonName": "dpVbidChangeEvents",
+              "label": "LABEL_OPTIONAL",
+              "name": "dp_vbid_change_events",
+              "number": 4,
+              "type": "TYPE_UINT32"
+            },
+            {
+              "jsonName": "dpLinkPatternEvents",
+              "label": "LABEL_OPTIONAL",
+              "name": "dp_link_pattern_events",
+              "number": 5,
+              "type": "TYPE_UINT32"
+            },
+            {
+              "jsonName": "dpAuxEvents",
+              "label": "LABEL_OPTIONAL",
+              "name": "dp_aux_events",
+              "number": 6,
+              "type": "TYPE_UINT32"
+            },
+            {
+              "jsonName": "hdmiI2cEvents",
+              "label": "LABEL_OPTIONAL",
+              "name": "hdmi_i2c_events",
+              "number": 7,
+              "type": "TYPE_UINT32"
+            },
+            {
+              "jsonName": "otherEvents",
+              "label": "LABEL_OPTIONAL",
+              "name": "other_events",
+              "number": 8,
+              "type": "TYPE_UINT32"
+            },
+            {
+              "jsonName": "notableEventBriefs",
+              "label": "LABEL_REPEATED",
+              "name": "notable_event_briefs",
+              "number": 9,
+              "type": "TYPE_STRING"
+            }
+          ],
+          "name": "EventCaptureSummary"
         },
         {
           "field": [
@@ -50092,9 +50201,121 @@
               "name": "dprx_capture_html",
               "number": 2,
               "type": "TYPE_BYTES"
+            },
+            {
+              "jsonName": "summary",
+              "label": "LABEL_OPTIONAL",
+              "name": "summary",
+              "number": 3,
+              "type": "TYPE_MESSAGE",
+              "typeName": ".chromiumos.test.lab.api.passport.EventCaptureSummary"
+            },
+            {
+              "jsonName": "hdrxCaptureHtml",
+              "label": "LABEL_OPTIONAL",
+              "name": "hdrx_capture_html",
+              "number": 4,
+              "type": "TYPE_BYTES"
             }
           ],
           "name": "StopEventCaptureResponse"
+        },
+        {
+          "field": [
+            {
+              "jsonName": "id",
+              "label": "LABEL_OPTIONAL",
+              "name": "id",
+              "number": 1,
+              "type": "TYPE_STRING"
+            }
+          ],
+          "name": "DrainEventCaptureRequest"
+        },
+        {
+          "field": [
+            {
+              "jsonName": "summary",
+              "label": "LABEL_OPTIONAL",
+              "name": "summary",
+              "number": 1,
+              "type": "TYPE_MESSAGE",
+              "typeName": ".chromiumos.test.lab.api.passport.EventCaptureSummary"
+            }
+          ],
+          "name": "DrainEventCaptureResponse"
+        },
+        {
+          "field": [
+            {
+              "jsonName": "r",
+              "label": "LABEL_OPTIONAL",
+              "name": "r",
+              "number": 1,
+              "type": "TYPE_UINT32"
+            },
+            {
+              "jsonName": "g",
+              "label": "LABEL_OPTIONAL",
+              "name": "g",
+              "number": 2,
+              "type": "TYPE_UINT32"
+            },
+            {
+              "jsonName": "b",
+              "label": "LABEL_OPTIONAL",
+              "name": "b",
+              "number": 3,
+              "type": "TYPE_UINT32"
+            }
+          ],
+          "name": "FrameCrc"
+        },
+        {
+          "field": [
+            {
+              "jsonName": "id",
+              "label": "LABEL_OPTIONAL",
+              "name": "id",
+              "number": 1,
+              "type": "TYPE_STRING"
+            },
+            {
+              "jsonName": "idStream",
+              "label": "LABEL_OPTIONAL",
+              "name": "id_stream",
+              "number": 2,
+              "type": "TYPE_INT64"
+            },
+            {
+              "jsonName": "frameCount",
+              "label": "LABEL_OPTIONAL",
+              "name": "frame_count",
+              "number": 3,
+              "type": "TYPE_UINT32"
+            }
+          ],
+          "name": "CaptureFrameCrcsRequest"
+        },
+        {
+          "field": [
+            {
+              "jsonName": "crcs",
+              "label": "LABEL_REPEATED",
+              "name": "crcs",
+              "number": 1,
+              "type": "TYPE_MESSAGE",
+              "typeName": ".chromiumos.test.lab.api.passport.FrameCrc"
+            },
+            {
+              "jsonName": "batchStartIndices",
+              "label": "LABEL_REPEATED",
+              "name": "batch_start_indices",
+              "number": 2,
+              "type": "TYPE_UINT32"
+            }
+          ],
+          "name": "CaptureFrameCrcsResponse"
         },
         {
           "field": [
@@ -50194,6 +50415,16 @@
               "inputType": ".chromiumos.test.lab.api.passport.StopEventCaptureRequest",
               "name": "StopEventCapture",
               "outputType": ".chromiumos.test.lab.api.passport.StopEventCaptureResponse"
+            },
+            {
+              "inputType": ".chromiumos.test.lab.api.passport.DrainEventCaptureRequest",
+              "name": "DrainEventCapture",
+              "outputType": ".chromiumos.test.lab.api.passport.DrainEventCaptureResponse"
+            },
+            {
+              "inputType": ".chromiumos.test.lab.api.passport.CaptureFrameCrcsRequest",
+              "name": "CaptureFrameCrcs",
+              "outputType": ".chromiumos.test.lab.api.passport.CaptureFrameCrcsResponse"
             },
             {
               "inputType": ".chromiumos.test.lab.api.passport.PowerCycleRequest",

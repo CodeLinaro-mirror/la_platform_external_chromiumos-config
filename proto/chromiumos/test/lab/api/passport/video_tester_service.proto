@@ -497,6 +497,15 @@ message DpTxEventCaptureConfig {
   bool aux_events = 2;
 }
 
+// Event capture config message for HdRx. To enable one type of events
+// set the appropriate member to true.
+message HdRxEventCaptureConfig {
+  bool hpd_events = 1;
+  bool i2c_events = 2;
+  bool info_frame_events = 3;
+  bool cec_events = 4;
+}
+
 // Request to start and config the event capture.
 message StartEventCaptureRequest {
   // Id of the tester
@@ -505,10 +514,41 @@ message StartEventCaptureRequest {
   DpRxEventCaptureConfig dprx_config = 2;
   // Config to the DpTx capture. By default all events are disabled.
   DpTxEventCaptureConfig dptx_config = 3;
+  // Config to the HdRx capture. If omitted on HDMI testers, defaults to HPD +
+  // I2C.
+  HdRxEventCaptureConfig hdrx_config = 4;
 }
 
 // Response to StartEventCaptureRequest
 message StartEventCaptureResponse {}
+
+// Summary of captured events during an event capture or drain window.
+message EventCaptureSummary {
+  // Total parsed event packets (>=24 bytes), equal to the sum of all per-type
+  // counts below.
+  uint32 total_events = 1;
+  // Hot-plug detect (HPD) events across both DP and HDMI; on UCD-500 this
+  // combines TX and RX ports (TX events precede RX events when collected).
+  uint32 hpd_events = 2;
+  // DisplayPort main stream attribute (MSA) change events.
+  uint32 dp_msa_change_events = 3;
+  // DisplayPort vertical blanking ID (VB-ID) change events.
+  uint32 dp_vbid_change_events = 4;
+  // DisplayPort link training / link pattern events.
+  uint32 dp_link_pattern_events = 5;
+  // DisplayPort AUX channel events.
+  uint32 dp_aux_events = 6;
+  // HDMI I2C events (including plain-text I2C packets).
+  uint32 hdmi_i2c_events = 7;
+  // Parsed event packets outside the named buckets above (for example, HDMI
+  // InfoFrame, CEC, and DP SDP events). Enabling info_frame_events produces
+  // ~300+/s on steady-state HDMI and will dominate this count.
+  uint32 other_events = 8;
+  // Short human-readable briefs for the first 20 HPD, DP MSA change, DP VB-ID
+  // change, or DP link pattern events in drained buffer order (not the
+  // latest), formatted via TSIEventParser with a "type=<n>" fallback.
+  repeated string notable_event_briefs = 9;
+}
 
 // Request to stop the event capture.
 message StopEventCaptureRequest {
@@ -524,6 +564,60 @@ message StopEventCaptureResponse {
   bytes dptx_capture_html = 1;
   // DpRx event report.
   bytes dprx_capture_html = 2;
+  // Summary of events captured since the last DrainEventCapture (or
+  // StartEventCapture if never drained). Populated even when
+  // generate_reports is false.
+  EventCaptureSummary summary = 3;
+  // HdRx event report (populated on HDMI testers).
+  bytes hdrx_capture_html = 4;
+}
+
+// Request to drain buffered events without stopping capture.
+message DrainEventCaptureRequest {
+  // Id of the tester.
+  string id = 1;
+}
+
+// Response to DrainEventCaptureRequest.
+message DrainEventCaptureResponse {
+  // Summary of events popped from the capturer buffer since start or the
+  // previous drain. Drained events are removed and will not appear in HTML
+  // reports from a subsequent StopEventCapture(generate_reports=true).
+  EventCaptureSummary summary = 1;
+}
+
+// Per-frame RGB hardware CRC values (16-bit unsigned per channel from
+// hardware, zero-extended to uint32).
+message FrameCrc {
+  uint32 r = 1;
+  uint32 g = 2;
+  uint32 b = 3;
+}
+
+// Request to capture per-frame hardware CRCs.
+message CaptureFrameCrcsRequest {
+  // Id of the tester.
+  string id = 1;
+  // Stream index to capture CRCs from.
+  int64 id_stream = 2;
+  // Number of frames to capture. Must be in [1, 3600]; otherwise
+  // INVALID_ARGUMENT. Frames are hardware-contiguous within each <=240-frame
+  // FIFO read batch (see CaptureFrameCrcsResponse.batch_start_indices). Blocks
+  // for roughly frame_count / refresh_rate (~60 s for 3600 frames at 60 Hz,
+  // ~120 s at 30 Hz) while holding the per-tester lock, so other RPCs to the
+  // same tester (such as DrainEventCapture) wait until it returns; size caller
+  // deadlines accordingly.
+  uint32 frame_count = 3;
+}
+
+// Response containing captured per-frame hardware CRCs.
+message CaptureFrameCrcsResponse {
+  // Captured per-frame RGB CRCs concatenated across hardware FIFO reads.
+  repeated FrameCrc crcs = 1;
+  // 0-based indices into crcs where each contiguous <=240-frame hardware FIFO
+  // read starts (including after short reads), marking boundaries where
+  // inter-batch frame gaps may occur.
+  repeated uint32 batch_start_indices = 2;
 }
 
 // Request to power cycle the video tester.
@@ -591,6 +685,19 @@ service VideoTesterService {
   // Stop the event capture and optionally get the capture files.
   rpc StopEventCapture(StopEventCaptureRequest)
       returns (StopEventCaptureResponse);
+
+  // Pop and summarize buffered events without stopping capture. Drained events
+  // are removed from the capturer and will not appear in HTML reports from a
+  // subsequent StopEventCapture(generate_reports=true). Returns
+  // FAILED_PRECONDITION if event capture is not currently active.
+  rpc DrainEventCapture(DrainEventCaptureRequest)
+      returns (DrainEventCaptureResponse);
+
+  // Capture per-frame hardware CRCs from an active video stream (contiguous
+  // within each <=240-frame FIFO read batch). Blocks while holding the
+  // per-tester lock for roughly frame_count / refresh_rate.
+  rpc CaptureFrameCrcs(CaptureFrameCrcsRequest)
+      returns (CaptureFrameCrcsResponse);
 
   // Power cycle the video tester.
   rpc PowerCycle(PowerCycleRequest) returns (PowerCycleResponse);

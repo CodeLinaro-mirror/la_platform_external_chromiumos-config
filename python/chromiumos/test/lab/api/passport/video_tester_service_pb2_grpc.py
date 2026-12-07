@@ -90,6 +90,16 @@ class VideoTesterServiceStub(object):
                 request_serializer=chromiumos_dot_test_dot_lab_dot_api_dot_passport_dot_video__tester__service__pb2.StopEventCaptureRequest.SerializeToString,
                 response_deserializer=chromiumos_dot_test_dot_lab_dot_api_dot_passport_dot_video__tester__service__pb2.StopEventCaptureResponse.FromString,
                 )
+        self.DrainEventCapture = channel.unary_unary(
+                '/chromiumos.test.lab.api.passport.VideoTesterService/DrainEventCapture',
+                request_serializer=chromiumos_dot_test_dot_lab_dot_api_dot_passport_dot_video__tester__service__pb2.DrainEventCaptureRequest.SerializeToString,
+                response_deserializer=chromiumos_dot_test_dot_lab_dot_api_dot_passport_dot_video__tester__service__pb2.DrainEventCaptureResponse.FromString,
+                )
+        self.CaptureFrameCrcs = channel.unary_unary(
+                '/chromiumos.test.lab.api.passport.VideoTesterService/CaptureFrameCrcs',
+                request_serializer=chromiumos_dot_test_dot_lab_dot_api_dot_passport_dot_video__tester__service__pb2.CaptureFrameCrcsRequest.SerializeToString,
+                response_deserializer=chromiumos_dot_test_dot_lab_dot_api_dot_passport_dot_video__tester__service__pb2.CaptureFrameCrcsResponse.FromString,
+                )
         self.PowerCycle = channel.unary_unary(
                 '/chromiumos.test.lab.api.passport.VideoTesterService/PowerCycle',
                 request_serializer=chromiumos_dot_test_dot_lab_dot_api_dot_passport_dot_video__tester__service__pb2.PowerCycleRequest.SerializeToString,
@@ -206,6 +216,25 @@ class VideoTesterServiceServicer(object):
         context.set_details('Method not implemented!')
         raise NotImplementedError('Method not implemented!')
 
+    def DrainEventCapture(self, request, context):
+        """Pop and summarize buffered events without stopping capture. Drained events
+        are removed from the capturer and will not appear in HTML reports from a
+        subsequent StopEventCapture(generate_reports=true). Returns
+        FAILED_PRECONDITION if event capture is not currently active.
+        """
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
+    def CaptureFrameCrcs(self, request, context):
+        """Capture per-frame hardware CRCs from an active video stream (contiguous
+        within each <=240-frame FIFO read batch). Blocks while holding the
+        per-tester lock for roughly frame_count / refresh_rate.
+        """
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
     def PowerCycle(self, request, context):
         """Power cycle the video tester.
         """
@@ -290,6 +319,16 @@ def add_VideoTesterServiceServicer_to_server(servicer, server):
                     servicer.StopEventCapture,
                     request_deserializer=chromiumos_dot_test_dot_lab_dot_api_dot_passport_dot_video__tester__service__pb2.StopEventCaptureRequest.FromString,
                     response_serializer=chromiumos_dot_test_dot_lab_dot_api_dot_passport_dot_video__tester__service__pb2.StopEventCaptureResponse.SerializeToString,
+            ),
+            'DrainEventCapture': grpc.unary_unary_rpc_method_handler(
+                    servicer.DrainEventCapture,
+                    request_deserializer=chromiumos_dot_test_dot_lab_dot_api_dot_passport_dot_video__tester__service__pb2.DrainEventCaptureRequest.FromString,
+                    response_serializer=chromiumos_dot_test_dot_lab_dot_api_dot_passport_dot_video__tester__service__pb2.DrainEventCaptureResponse.SerializeToString,
+            ),
+            'CaptureFrameCrcs': grpc.unary_unary_rpc_method_handler(
+                    servicer.CaptureFrameCrcs,
+                    request_deserializer=chromiumos_dot_test_dot_lab_dot_api_dot_passport_dot_video__tester__service__pb2.CaptureFrameCrcsRequest.FromString,
+                    response_serializer=chromiumos_dot_test_dot_lab_dot_api_dot_passport_dot_video__tester__service__pb2.CaptureFrameCrcsResponse.SerializeToString,
             ),
             'PowerCycle': grpc.unary_unary_rpc_method_handler(
                     servicer.PowerCycle,
@@ -559,6 +598,40 @@ class VideoTesterService(object):
         return grpc.experimental.unary_unary(request, target, '/chromiumos.test.lab.api.passport.VideoTesterService/StopEventCapture',
             chromiumos_dot_test_dot_lab_dot_api_dot_passport_dot_video__tester__service__pb2.StopEventCaptureRequest.SerializeToString,
             chromiumos_dot_test_dot_lab_dot_api_dot_passport_dot_video__tester__service__pb2.StopEventCaptureResponse.FromString,
+            options, channel_credentials,
+            insecure, call_credentials, compression, wait_for_ready, timeout, metadata)
+
+    @staticmethod
+    def DrainEventCapture(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(request, target, '/chromiumos.test.lab.api.passport.VideoTesterService/DrainEventCapture',
+            chromiumos_dot_test_dot_lab_dot_api_dot_passport_dot_video__tester__service__pb2.DrainEventCaptureRequest.SerializeToString,
+            chromiumos_dot_test_dot_lab_dot_api_dot_passport_dot_video__tester__service__pb2.DrainEventCaptureResponse.FromString,
+            options, channel_credentials,
+            insecure, call_credentials, compression, wait_for_ready, timeout, metadata)
+
+    @staticmethod
+    def CaptureFrameCrcs(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(request, target, '/chromiumos.test.lab.api.passport.VideoTesterService/CaptureFrameCrcs',
+            chromiumos_dot_test_dot_lab_dot_api_dot_passport_dot_video__tester__service__pb2.CaptureFrameCrcsRequest.SerializeToString,
+            chromiumos_dot_test_dot_lab_dot_api_dot_passport_dot_video__tester__service__pb2.CaptureFrameCrcsResponse.FromString,
             options, channel_credentials,
             insecure, call_credentials, compression, wait_for_ready, timeout, metadata)
 
