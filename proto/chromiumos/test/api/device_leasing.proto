@@ -76,6 +76,14 @@ message ExtendLeaseRequest {
 
   // The state of the DUT should be set to if the lease expires.
   DutState on_expiration_dut_state = 5;
+
+  // Opaque task identifier verified against the lease's bound task_id when
+  // task-binding enforcement is active.
+  string task_id = 6;
+
+  // Optional device identifier (hostname or asset ID) to cross-verify against
+  // the lease record.
+  string device_id = 7;
 }
 
 message ExtendLeaseResponse {

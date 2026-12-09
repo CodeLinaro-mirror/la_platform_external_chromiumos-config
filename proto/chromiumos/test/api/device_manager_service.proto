@@ -38,12 +38,33 @@ service DeviceLeaseService {
   rpc ListDeviceLeases(ListDeviceLeasesRequest)
       returns (ListDeviceLeasesResponse) {};
 
-  // Validate whether a device lease is active and unexpired.
-  // Expired or released leases return gRPC OK with valid = false and
-  // error_string populated. Non-OK gRPC status codes are reserved for invalid
-  // arguments, missing lease records, or internal server errors.
+  // Validate whether a device lease is active, unexpired, and matches any
+  // provided device_id, dut_id, or task_id.
+  // Expired, released, or mismatched leases return gRPC OK with valid = false
+  // and error_string populated. Non-OK gRPC status codes are reserved for
+  // invalid arguments, missing lease records, authorization failures, or
+  // internal server errors.
   rpc ValidateDeviceLease(ValidateDeviceLeaseRequest)
       returns (ValidateDeviceLeaseResponse) {};
+
+  // Activate a lease and bind it to an opaque task identifier.
+  // Activation state failures (not found, already released, expired, or
+  // already activated with a different task_id) return gRPC OK with error_type
+  // and error_string populated. Non-OK gRPC status codes are reserved for
+  // invalid arguments, authentication or authorization failures (including
+  // device_id mismatch), and internal server errors.
+  rpc ActivateLease(ActivateLeaseRequest) returns (ActivateLeaseResponse) {};
+
+  // Bulk activate leases and bind each to an opaque task identifier.
+  // Responses are returned in 1:1 positional order with
+  // activate_lease_requests. Each item activates independently so partial
+  // successes are committed; when any item fails with an activation error,
+  // error_type is set to BULK_ACTIVATE_ERROR_TYPE_PARTIAL_ACTIVATION_FAILURE
+  // and gRPC OK is returned. Batch-level invalid arguments, authorization
+  // failures, or database errors return a non-OK gRPC status code (callers can
+  // retry the batch idempotently using the same (lease_id, task_id) pairs).
+  rpc BulkActivateLeases(BulkActivateLeasesRequest)
+      returns (BulkActivateLeasesResponse) {};
 }
 
 message Device {
@@ -124,6 +145,13 @@ message DeviceLeaseRecord {
   // user_payload string-based key-value pairs.
   // This map provides relevant information may interested to users.
   map<string, string> user_payload = 12;
+
+  // True after ActivateLease binds this lease to a task.
+  bool is_activated = 13;
+  // Time when the lease was activated.
+  google.protobuf.Timestamp activated_time = 14;
+  // Opaque task identifier bound to this lease upon activation.
+  string task_id = 15;
 }
 
 message LeaseDeviceRequest {
@@ -214,6 +242,14 @@ message ReleaseDeviceRequest {
 
   // The state of the DUT should be set to after the lease is released.
   DutState dut_after_lease_state = 2;
+
+  // Opaque task identifier verified against the lease's bound task_id when
+  // task-binding enforcement is active.
+  string task_id = 3;
+
+  // Optional device identifier (hostname or asset ID) to cross-verify against
+  // the lease record.
+  string device_id = 4;
 }
 
 message ReleaseDeviceResponse {
@@ -305,14 +341,20 @@ message ValidateDeviceLeaseRequest {
   // Optional asset tag (dut_id, e.g. C1234567) to cross-verify against the
   // lease record. Providing either device_id or dut_id is sufficient.
   string dut_id = 3;
+
+  // Optional opaque task identifier to cross-verify against the lease's bound
+  // task_id.
+  string task_id = 4;
 }
 
 message ValidateDeviceLeaseResponse {
-  // True if and only if the lease exists, has not been released, and its
-  // expiration_time is in the future.
-  // Expired or released leases return gRPC OK with valid = false and
-  // error_string populated. Non-OK gRPC status codes are reserved for invalid
-  // arguments, missing lease records, or internal server errors.
+  // True if and only if the lease exists, has not been released, its
+  // expiration_time is in the future, and it matches any provided device_id,
+  // dut_id, or task_id.
+  // Expired, released, or mismatched leases return gRPC OK with valid = false
+  // and error_string populated. Non-OK gRPC status codes are reserved for
+  // invalid arguments, missing lease records, authorization failures, or
+  // internal server errors.
   bool valid = 1;
 
   // Current lease expiration timestamp.
@@ -320,4 +362,50 @@ message ValidateDeviceLeaseResponse {
 
   // Human-readable reason when valid is false.
   string error_string = 3;
+}
+
+message ActivateLeaseRequest {
+  // Lease ID to activate. Retries with the same (lease_id, task_id) on an
+  // active lease are idempotent.
+  string lease_id = 1;
+
+  // Non-empty opaque task identifier to bind to the lease (max 256 bytes).
+  string task_id = 2;
+
+  // Optional duration to extend the lease expiration from activation time.
+  // Never shortens an existing expiration time.
+  google.protobuf.Duration lease_duration = 3;
+
+  // Optional device identifier (hostname or asset ID) to cross-verify against
+  // the lease record.
+  string device_id = 4;
+}
+
+message ActivateLeaseResponse {
+  DeviceLeaseRecord device_lease = 1;
+  ActivateLeaseResponseErrorType error_type = 2;
+  string error_string = 3;
+}
+
+enum ActivateLeaseResponseErrorType {
+  ACTIVATE_ERROR_TYPE_NONE = 0;
+  ACTIVATE_ERROR_TYPE_LEASE_NOT_FOUND = 1;
+  ACTIVATE_ERROR_TYPE_LEASE_ALREADY_RELEASED = 2;
+  ACTIVATE_ERROR_TYPE_LEASE_EXPIRED = 3;
+  ACTIVATE_ERROR_TYPE_ALREADY_ACTIVATED = 4;
+}
+
+message BulkActivateLeasesRequest {
+  repeated ActivateLeaseRequest activate_lease_requests = 1;
+}
+
+message BulkActivateLeasesResponse {
+  repeated ActivateLeaseResponse activate_lease_responses = 1;
+  BulkActivateLeasesResponseErrorType error_type = 2;
+  string error_string = 3;
+}
+
+enum BulkActivateLeasesResponseErrorType {
+  BULK_ACTIVATE_ERROR_TYPE_NONE = 0;
+  BULK_ACTIVATE_ERROR_TYPE_PARTIAL_ACTIVATION_FAILURE = 1;
 }

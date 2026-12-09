@@ -36331,6 +36331,20 @@
               "number": 5,
               "type": "TYPE_ENUM",
               "typeName": ".chromiumos.test.api.DutState"
+            },
+            {
+              "jsonName": "taskId",
+              "label": "LABEL_OPTIONAL",
+              "name": "task_id",
+              "number": 6,
+              "type": "TYPE_STRING"
+            },
+            {
+              "jsonName": "deviceId",
+              "label": "LABEL_OPTIONAL",
+              "name": "device_id",
+              "number": 7,
+              "type": "TYPE_STRING"
             }
           ],
           "name": "ExtendLeaseRequest",
@@ -36475,6 +36489,44 @@
             },
             {
               "name": "ERROR_TYPE_DEVICE_ALREADY_RELEASED",
+              "number": 1
+            }
+          ]
+        },
+        {
+          "name": "ActivateLeaseResponseErrorType",
+          "value": [
+            {
+              "name": "ACTIVATE_ERROR_TYPE_NONE",
+              "number": 0
+            },
+            {
+              "name": "ACTIVATE_ERROR_TYPE_LEASE_NOT_FOUND",
+              "number": 1
+            },
+            {
+              "name": "ACTIVATE_ERROR_TYPE_LEASE_ALREADY_RELEASED",
+              "number": 2
+            },
+            {
+              "name": "ACTIVATE_ERROR_TYPE_LEASE_EXPIRED",
+              "number": 3
+            },
+            {
+              "name": "ACTIVATE_ERROR_TYPE_ALREADY_ACTIVATED",
+              "number": 4
+            }
+          ]
+        },
+        {
+          "name": "BulkActivateLeasesResponseErrorType",
+          "value": [
+            {
+              "name": "BULK_ACTIVATE_ERROR_TYPE_NONE",
+              "number": 0
+            },
+            {
+              "name": "BULK_ACTIVATE_ERROR_TYPE_PARTIAL_ACTIVATION_FAILURE",
               "number": 1
             }
           ]
@@ -36644,6 +36696,28 @@
               "number": 12,
               "type": "TYPE_MESSAGE",
               "typeName": ".chromiumos.test.api.DeviceLeaseRecord.UserPayloadEntry"
+            },
+            {
+              "jsonName": "isActivated",
+              "label": "LABEL_OPTIONAL",
+              "name": "is_activated",
+              "number": 13,
+              "type": "TYPE_BOOL"
+            },
+            {
+              "jsonName": "activatedTime",
+              "label": "LABEL_OPTIONAL",
+              "name": "activated_time",
+              "number": 14,
+              "type": "TYPE_MESSAGE",
+              "typeName": ".google.protobuf.Timestamp"
+            },
+            {
+              "jsonName": "taskId",
+              "label": "LABEL_OPTIONAL",
+              "name": "task_id",
+              "number": 15,
+              "type": "TYPE_STRING"
             }
           ],
           "name": "DeviceLeaseRecord",
@@ -36869,6 +36943,20 @@
               "number": 2,
               "type": "TYPE_ENUM",
               "typeName": ".chromiumos.test.api.DutState"
+            },
+            {
+              "jsonName": "taskId",
+              "label": "LABEL_OPTIONAL",
+              "name": "task_id",
+              "number": 3,
+              "type": "TYPE_STRING"
+            },
+            {
+              "jsonName": "deviceId",
+              "label": "LABEL_OPTIONAL",
+              "name": "device_id",
+              "number": 4,
+              "type": "TYPE_STRING"
             }
           ],
           "name": "ReleaseDeviceRequest"
@@ -37047,6 +37135,13 @@
               "name": "dut_id",
               "number": 3,
               "type": "TYPE_STRING"
+            },
+            {
+              "jsonName": "taskId",
+              "label": "LABEL_OPTIONAL",
+              "name": "task_id",
+              "number": 4,
+              "type": "TYPE_STRING"
             }
           ],
           "name": "ValidateDeviceLeaseRequest"
@@ -37077,6 +37172,109 @@
             }
           ],
           "name": "ValidateDeviceLeaseResponse"
+        },
+        {
+          "field": [
+            {
+              "jsonName": "leaseId",
+              "label": "LABEL_OPTIONAL",
+              "name": "lease_id",
+              "number": 1,
+              "type": "TYPE_STRING"
+            },
+            {
+              "jsonName": "taskId",
+              "label": "LABEL_OPTIONAL",
+              "name": "task_id",
+              "number": 2,
+              "type": "TYPE_STRING"
+            },
+            {
+              "jsonName": "leaseDuration",
+              "label": "LABEL_OPTIONAL",
+              "name": "lease_duration",
+              "number": 3,
+              "type": "TYPE_MESSAGE",
+              "typeName": ".google.protobuf.Duration"
+            },
+            {
+              "jsonName": "deviceId",
+              "label": "LABEL_OPTIONAL",
+              "name": "device_id",
+              "number": 4,
+              "type": "TYPE_STRING"
+            }
+          ],
+          "name": "ActivateLeaseRequest"
+        },
+        {
+          "field": [
+            {
+              "jsonName": "deviceLease",
+              "label": "LABEL_OPTIONAL",
+              "name": "device_lease",
+              "number": 1,
+              "type": "TYPE_MESSAGE",
+              "typeName": ".chromiumos.test.api.DeviceLeaseRecord"
+            },
+            {
+              "jsonName": "errorType",
+              "label": "LABEL_OPTIONAL",
+              "name": "error_type",
+              "number": 2,
+              "type": "TYPE_ENUM",
+              "typeName": ".chromiumos.test.api.ActivateLeaseResponseErrorType"
+            },
+            {
+              "jsonName": "errorString",
+              "label": "LABEL_OPTIONAL",
+              "name": "error_string",
+              "number": 3,
+              "type": "TYPE_STRING"
+            }
+          ],
+          "name": "ActivateLeaseResponse"
+        },
+        {
+          "field": [
+            {
+              "jsonName": "activateLeaseRequests",
+              "label": "LABEL_REPEATED",
+              "name": "activate_lease_requests",
+              "number": 1,
+              "type": "TYPE_MESSAGE",
+              "typeName": ".chromiumos.test.api.ActivateLeaseRequest"
+            }
+          ],
+          "name": "BulkActivateLeasesRequest"
+        },
+        {
+          "field": [
+            {
+              "jsonName": "activateLeaseResponses",
+              "label": "LABEL_REPEATED",
+              "name": "activate_lease_responses",
+              "number": 1,
+              "type": "TYPE_MESSAGE",
+              "typeName": ".chromiumos.test.api.ActivateLeaseResponse"
+            },
+            {
+              "jsonName": "errorType",
+              "label": "LABEL_OPTIONAL",
+              "name": "error_type",
+              "number": 2,
+              "type": "TYPE_ENUM",
+              "typeName": ".chromiumos.test.api.BulkActivateLeasesResponseErrorType"
+            },
+            {
+              "jsonName": "errorString",
+              "label": "LABEL_OPTIONAL",
+              "name": "error_string",
+              "number": 3,
+              "type": "TYPE_STRING"
+            }
+          ],
+          "name": "BulkActivateLeasesResponse"
         }
       ],
       "name": "chromiumos/test/api/device_manager_service.proto",
@@ -37134,6 +37332,18 @@
               "name": "ValidateDeviceLease",
               "options": {},
               "outputType": ".chromiumos.test.api.ValidateDeviceLeaseResponse"
+            },
+            {
+              "inputType": ".chromiumos.test.api.ActivateLeaseRequest",
+              "name": "ActivateLease",
+              "options": {},
+              "outputType": ".chromiumos.test.api.ActivateLeaseResponse"
+            },
+            {
+              "inputType": ".chromiumos.test.api.BulkActivateLeasesRequest",
+              "name": "BulkActivateLeases",
+              "options": {},
+              "outputType": ".chromiumos.test.api.BulkActivateLeasesResponse"
             }
           ],
           "name": "DeviceLeaseService"

@@ -38,11 +38,29 @@ type DeviceLeaseServiceClient interface {
 	ListDevices(ctx context.Context, in *ListDevicesRequest, opts ...grpc.CallOption) (*ListDevicesResponse, error)
 	// List device leases for a given device.
 	ListDeviceLeases(ctx context.Context, in *ListDeviceLeasesRequest, opts ...grpc.CallOption) (*ListDeviceLeasesResponse, error)
-	// Validate whether a device lease is active and unexpired.
-	// Expired or released leases return gRPC OK with valid = false and
-	// error_string populated. Non-OK gRPC status codes are reserved for invalid
-	// arguments, missing lease records, or internal server errors.
+	// Validate whether a device lease is active, unexpired, and matches any
+	// provided device_id, dut_id, or task_id.
+	// Expired, released, or mismatched leases return gRPC OK with valid = false
+	// and error_string populated. Non-OK gRPC status codes are reserved for
+	// invalid arguments, missing lease records, authorization failures, or
+	// internal server errors.
 	ValidateDeviceLease(ctx context.Context, in *ValidateDeviceLeaseRequest, opts ...grpc.CallOption) (*ValidateDeviceLeaseResponse, error)
+	// Activate a lease and bind it to an opaque task identifier.
+	// Activation state failures (not found, already released, expired, or
+	// already activated with a different task_id) return gRPC OK with error_type
+	// and error_string populated. Non-OK gRPC status codes are reserved for
+	// invalid arguments, authentication or authorization failures (including
+	// device_id mismatch), and internal server errors.
+	ActivateLease(ctx context.Context, in *ActivateLeaseRequest, opts ...grpc.CallOption) (*ActivateLeaseResponse, error)
+	// Bulk activate leases and bind each to an opaque task identifier.
+	// Responses are returned in 1:1 positional order with
+	// activate_lease_requests. Each item activates independently so partial
+	// successes are committed; when any item fails with an activation error,
+	// error_type is set to BULK_ACTIVATE_ERROR_TYPE_PARTIAL_ACTIVATION_FAILURE
+	// and gRPC OK is returned. Batch-level invalid arguments, authorization
+	// failures, or database errors return a non-OK gRPC status code (callers can
+	// retry the batch idempotently using the same (lease_id, task_id) pairs).
+	BulkActivateLeases(ctx context.Context, in *BulkActivateLeasesRequest, opts ...grpc.CallOption) (*BulkActivateLeasesResponse, error)
 }
 
 type deviceLeaseServiceClient struct {
@@ -125,6 +143,24 @@ func (c *deviceLeaseServiceClient) ValidateDeviceLease(ctx context.Context, in *
 	return out, nil
 }
 
+func (c *deviceLeaseServiceClient) ActivateLease(ctx context.Context, in *ActivateLeaseRequest, opts ...grpc.CallOption) (*ActivateLeaseResponse, error) {
+	out := new(ActivateLeaseResponse)
+	err := c.cc.Invoke(ctx, "/chromiumos.test.api.DeviceLeaseService/ActivateLease", in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *deviceLeaseServiceClient) BulkActivateLeases(ctx context.Context, in *BulkActivateLeasesRequest, opts ...grpc.CallOption) (*BulkActivateLeasesResponse, error) {
+	out := new(BulkActivateLeasesResponse)
+	err := c.cc.Invoke(ctx, "/chromiumos.test.api.DeviceLeaseService/BulkActivateLeases", in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // DeviceLeaseServiceServer is the server API for DeviceLeaseService service.
 // All implementations should embed UnimplementedDeviceLeaseServiceServer
 // for forward compatibility
@@ -145,11 +181,29 @@ type DeviceLeaseServiceServer interface {
 	ListDevices(context.Context, *ListDevicesRequest) (*ListDevicesResponse, error)
 	// List device leases for a given device.
 	ListDeviceLeases(context.Context, *ListDeviceLeasesRequest) (*ListDeviceLeasesResponse, error)
-	// Validate whether a device lease is active and unexpired.
-	// Expired or released leases return gRPC OK with valid = false and
-	// error_string populated. Non-OK gRPC status codes are reserved for invalid
-	// arguments, missing lease records, or internal server errors.
+	// Validate whether a device lease is active, unexpired, and matches any
+	// provided device_id, dut_id, or task_id.
+	// Expired, released, or mismatched leases return gRPC OK with valid = false
+	// and error_string populated. Non-OK gRPC status codes are reserved for
+	// invalid arguments, missing lease records, authorization failures, or
+	// internal server errors.
 	ValidateDeviceLease(context.Context, *ValidateDeviceLeaseRequest) (*ValidateDeviceLeaseResponse, error)
+	// Activate a lease and bind it to an opaque task identifier.
+	// Activation state failures (not found, already released, expired, or
+	// already activated with a different task_id) return gRPC OK with error_type
+	// and error_string populated. Non-OK gRPC status codes are reserved for
+	// invalid arguments, authentication or authorization failures (including
+	// device_id mismatch), and internal server errors.
+	ActivateLease(context.Context, *ActivateLeaseRequest) (*ActivateLeaseResponse, error)
+	// Bulk activate leases and bind each to an opaque task identifier.
+	// Responses are returned in 1:1 positional order with
+	// activate_lease_requests. Each item activates independently so partial
+	// successes are committed; when any item fails with an activation error,
+	// error_type is set to BULK_ACTIVATE_ERROR_TYPE_PARTIAL_ACTIVATION_FAILURE
+	// and gRPC OK is returned. Batch-level invalid arguments, authorization
+	// failures, or database errors return a non-OK gRPC status code (callers can
+	// retry the batch idempotently using the same (lease_id, task_id) pairs).
+	BulkActivateLeases(context.Context, *BulkActivateLeasesRequest) (*BulkActivateLeasesResponse, error)
 }
 
 // UnimplementedDeviceLeaseServiceServer should be embedded to have forward compatible implementations.
@@ -179,6 +233,12 @@ func (UnimplementedDeviceLeaseServiceServer) ListDeviceLeases(context.Context, *
 }
 func (UnimplementedDeviceLeaseServiceServer) ValidateDeviceLease(context.Context, *ValidateDeviceLeaseRequest) (*ValidateDeviceLeaseResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method ValidateDeviceLease not implemented")
+}
+func (UnimplementedDeviceLeaseServiceServer) ActivateLease(context.Context, *ActivateLeaseRequest) (*ActivateLeaseResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method ActivateLease not implemented")
+}
+func (UnimplementedDeviceLeaseServiceServer) BulkActivateLeases(context.Context, *BulkActivateLeasesRequest) (*BulkActivateLeasesResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method BulkActivateLeases not implemented")
 }
 
 // UnsafeDeviceLeaseServiceServer may be embedded to opt out of forward compatibility for this service.
@@ -336,6 +396,42 @@ func _DeviceLeaseService_ValidateDeviceLease_Handler(srv interface{}, ctx contex
 	return interceptor(ctx, in, info, handler)
 }
 
+func _DeviceLeaseService_ActivateLease_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ActivateLeaseRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(DeviceLeaseServiceServer).ActivateLease(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: "/chromiumos.test.api.DeviceLeaseService/ActivateLease",
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(DeviceLeaseServiceServer).ActivateLease(ctx, req.(*ActivateLeaseRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _DeviceLeaseService_BulkActivateLeases_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(BulkActivateLeasesRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(DeviceLeaseServiceServer).BulkActivateLeases(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: "/chromiumos.test.api.DeviceLeaseService/BulkActivateLeases",
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(DeviceLeaseServiceServer).BulkActivateLeases(ctx, req.(*BulkActivateLeasesRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // DeviceLeaseService_ServiceDesc is the grpc.ServiceDesc for DeviceLeaseService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -374,6 +470,14 @@ var DeviceLeaseService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "ValidateDeviceLease",
 			Handler:    _DeviceLeaseService_ValidateDeviceLease_Handler,
+		},
+		{
+			MethodName: "ActivateLease",
+			Handler:    _DeviceLeaseService_ActivateLease_Handler,
+		},
+		{
+			MethodName: "BulkActivateLeases",
+			Handler:    _DeviceLeaseService_BulkActivateLeases_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

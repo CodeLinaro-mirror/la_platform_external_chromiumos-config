@@ -55,6 +55,16 @@ class DeviceLeaseServiceStub(object):
                 request_serializer=chromiumos_dot_test_dot_api_dot_device__manager__service__pb2.ValidateDeviceLeaseRequest.SerializeToString,
                 response_deserializer=chromiumos_dot_test_dot_api_dot_device__manager__service__pb2.ValidateDeviceLeaseResponse.FromString,
                 )
+        self.ActivateLease = channel.unary_unary(
+                '/chromiumos.test.api.DeviceLeaseService/ActivateLease',
+                request_serializer=chromiumos_dot_test_dot_api_dot_device__manager__service__pb2.ActivateLeaseRequest.SerializeToString,
+                response_deserializer=chromiumos_dot_test_dot_api_dot_device__manager__service__pb2.ActivateLeaseResponse.FromString,
+                )
+        self.BulkActivateLeases = channel.unary_unary(
+                '/chromiumos.test.api.DeviceLeaseService/BulkActivateLeases',
+                request_serializer=chromiumos_dot_test_dot_api_dot_device__manager__service__pb2.BulkActivateLeasesRequest.SerializeToString,
+                response_deserializer=chromiumos_dot_test_dot_api_dot_device__manager__service__pb2.BulkActivateLeasesResponse.FromString,
+                )
 
 
 class DeviceLeaseServiceServicer(object):
@@ -112,10 +122,38 @@ class DeviceLeaseServiceServicer(object):
         raise NotImplementedError('Method not implemented!')
 
     def ValidateDeviceLease(self, request, context):
-        """Validate whether a device lease is active and unexpired.
-        Expired or released leases return gRPC OK with valid = false and
-        error_string populated. Non-OK gRPC status codes are reserved for invalid
-        arguments, missing lease records, or internal server errors.
+        """Validate whether a device lease is active, unexpired, and matches any
+        provided device_id, dut_id, or task_id.
+        Expired, released, or mismatched leases return gRPC OK with valid = false
+        and error_string populated. Non-OK gRPC status codes are reserved for
+        invalid arguments, missing lease records, authorization failures, or
+        internal server errors.
+        """
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
+    def ActivateLease(self, request, context):
+        """Activate a lease and bind it to an opaque task identifier.
+        Activation state failures (not found, already released, expired, or
+        already activated with a different task_id) return gRPC OK with error_type
+        and error_string populated. Non-OK gRPC status codes are reserved for
+        invalid arguments, authentication or authorization failures (including
+        device_id mismatch), and internal server errors.
+        """
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
+    def BulkActivateLeases(self, request, context):
+        """Bulk activate leases and bind each to an opaque task identifier.
+        Responses are returned in 1:1 positional order with
+        activate_lease_requests. Each item activates independently so partial
+        successes are committed; when any item fails with an activation error,
+        error_type is set to BULK_ACTIVATE_ERROR_TYPE_PARTIAL_ACTIVATION_FAILURE
+        and gRPC OK is returned. Batch-level invalid arguments, authorization
+        failures, or database errors return a non-OK gRPC status code (callers can
+        retry the batch idempotently using the same (lease_id, task_id) pairs).
         """
         context.set_code(grpc.StatusCode.UNIMPLEMENTED)
         context.set_details('Method not implemented!')
@@ -163,6 +201,16 @@ def add_DeviceLeaseServiceServicer_to_server(servicer, server):
                     servicer.ValidateDeviceLease,
                     request_deserializer=chromiumos_dot_test_dot_api_dot_device__manager__service__pb2.ValidateDeviceLeaseRequest.FromString,
                     response_serializer=chromiumos_dot_test_dot_api_dot_device__manager__service__pb2.ValidateDeviceLeaseResponse.SerializeToString,
+            ),
+            'ActivateLease': grpc.unary_unary_rpc_method_handler(
+                    servicer.ActivateLease,
+                    request_deserializer=chromiumos_dot_test_dot_api_dot_device__manager__service__pb2.ActivateLeaseRequest.FromString,
+                    response_serializer=chromiumos_dot_test_dot_api_dot_device__manager__service__pb2.ActivateLeaseResponse.SerializeToString,
+            ),
+            'BulkActivateLeases': grpc.unary_unary_rpc_method_handler(
+                    servicer.BulkActivateLeases,
+                    request_deserializer=chromiumos_dot_test_dot_api_dot_device__manager__service__pb2.BulkActivateLeasesRequest.FromString,
+                    response_serializer=chromiumos_dot_test_dot_api_dot_device__manager__service__pb2.BulkActivateLeasesResponse.SerializeToString,
             ),
     }
     generic_handler = grpc.method_handlers_generic_handler(
@@ -307,5 +355,39 @@ class DeviceLeaseService(object):
         return grpc.experimental.unary_unary(request, target, '/chromiumos.test.api.DeviceLeaseService/ValidateDeviceLease',
             chromiumos_dot_test_dot_api_dot_device__manager__service__pb2.ValidateDeviceLeaseRequest.SerializeToString,
             chromiumos_dot_test_dot_api_dot_device__manager__service__pb2.ValidateDeviceLeaseResponse.FromString,
+            options, channel_credentials,
+            insecure, call_credentials, compression, wait_for_ready, timeout, metadata)
+
+    @staticmethod
+    def ActivateLease(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(request, target, '/chromiumos.test.api.DeviceLeaseService/ActivateLease',
+            chromiumos_dot_test_dot_api_dot_device__manager__service__pb2.ActivateLeaseRequest.SerializeToString,
+            chromiumos_dot_test_dot_api_dot_device__manager__service__pb2.ActivateLeaseResponse.FromString,
+            options, channel_credentials,
+            insecure, call_credentials, compression, wait_for_ready, timeout, metadata)
+
+    @staticmethod
+    def BulkActivateLeases(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(request, target, '/chromiumos.test.api.DeviceLeaseService/BulkActivateLeases',
+            chromiumos_dot_test_dot_api_dot_device__manager__service__pb2.BulkActivateLeasesRequest.SerializeToString,
+            chromiumos_dot_test_dot_api_dot_device__manager__service__pb2.BulkActivateLeasesResponse.FromString,
             options, channel_credentials,
             insecure, call_credentials, compression, wait_for_ready, timeout, metadata)

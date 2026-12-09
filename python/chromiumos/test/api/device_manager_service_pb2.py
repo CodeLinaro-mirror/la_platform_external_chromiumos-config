@@ -23,7 +23,7 @@ DESCRIPTOR = _descriptor.FileDescriptor(
   syntax='proto3',
   serialized_options=b'Z-go.chromium.org/chromiumos/config/go/test/api',
   create_key=_descriptor._internal_create_key,
-  serialized_pb=b'\n0chromiumos/test/api/device_manager_service.proto\x12\x13\x63hromiumos.test.api\x1a\x1egoogle/protobuf/duration.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a(chromiumos/test/api/device_leasing.proto\"\xfb\x01\n\x06\x44\x65vice\x12\n\n\x02id\x18\x01 \x01(\t\x12\x0e\n\x06\x64ut_id\x18\x06 \x01(\t\x12\x33\n\x07\x61\x64\x64ress\x18\x02 \x01(\x0b\x32\".chromiumos.test.api.DeviceAddress\x12-\n\x04type\x18\x03 \x01(\x0e\x32\x1f.chromiumos.test.api.DeviceType\x12/\n\x05state\x18\x04 \x01(\x0e\x32 .chromiumos.test.api.DeviceState\x12@\n\rhardware_reqs\x18\x05 \x01(\x0b\x32).chromiumos.test.api.HardwareRequirements\"+\n\rDeviceAddress\x12\x0c\n\x04host\x18\x01 \x01(\t\x12\x0c\n\x04port\x18\x02 \x01(\x05\"\xb5\x05\n\x11\x44\x65viceLeaseRecord\x12\n\n\x02id\x18\x01 \x01(\t\x12\x17\n\x0fidempotency_key\x18\x02 \x01(\t\x12\x11\n\tdevice_id\x18\x03 \x01(\t\x12\x0e\n\x06\x64ut_id\x18\x0b \x01(\t\x12:\n\x0e\x64\x65vice_address\x18\x04 \x01(\x0b\x32\".chromiumos.test.api.DeviceAddress\x12\x34\n\x0b\x64\x65vice_type\x18\x05 \x01(\x0e\x32\x1f.chromiumos.test.api.DeviceType\x12/\n\x0bleased_time\x18\x06 \x01(\x0b\x32\x1a.google.protobuf.Timestamp\x12\x31\n\rreleased_time\x18\x07 \x01(\x0b\x32\x1a.google.protobuf.Timestamp\x12\x33\n\x0f\x65xpiration_time\x18\x08 \x01(\x0b\x32\x1a.google.protobuf.Timestamp\x12\x35\n\x11last_updated_time\x18\t \x01(\x0b\x32\x1a.google.protobuf.Timestamp\x12Y\n\x12request_parameters\x18\n \x03(\x0b\x32=.chromiumos.test.api.DeviceLeaseRecord.RequestParametersEntry\x12M\n\x0cuser_payload\x18\x0c \x03(\x0b\x32\x37.chromiumos.test.api.DeviceLeaseRecord.UserPayloadEntry\x1a\x38\n\x16RequestParametersEntry\x12\x0b\n\x03key\x18\x01 \x01(\t\x12\r\n\x05value\x18\x02 \x01(\t:\x02\x38\x01\x1a\x32\n\x10UserPayloadEntry\x12\x0b\n\x03key\x18\x01 \x01(\t\x12\r\n\x05value\x18\x02 \x01(\t:\x02\x38\x01\"\xd0\x03\n\x12LeaseDeviceRequest\x12\x17\n\x0fidempotency_key\x18\x01 \x01(\t\x12\x14\n\x0con_behalf_of\x18\x02 \x01(\t\x12\x10\n\x08quota_id\x18\x03 \x01(\t\x12\x31\n\x0elease_duration\x18\x04 \x01(\x0b\x32\x19.google.protobuf.Duration\x12\x39\n\x0cvm_host_reqs\x18\x05 \x01(\x0b\x32#.chromiumos.test.api.VMRequirements\x12G\n\x14hardware_device_reqs\x18\x06 \x01(\x0b\x32).chromiumos.test.api.HardwareRequirements\x12N\n\x0cuser_payload\x18\x07 \x03(\x0b\x32\x38.chromiumos.test.api.LeaseDeviceRequest.UserPayloadEntry\x12>\n\x17on_expiration_dut_state\x18\x08 \x01(\x0e\x32\x1d.chromiumos.test.api.DutState\x1a\x32\n\x10UserPayloadEntry\x12\x0b\n\x03key\x18\x01 \x01(\t\x12\r\n\x05value\x18\x02 \x01(\t:\x02\x38\x01\"\xb0\x01\n\x13LeaseDeviceResponse\x12<\n\x0c\x64\x65vice_lease\x18\x01 \x01(\x0b\x32&.chromiumos.test.api.DeviceLeaseRecord\x12\x45\n\nerror_type\x18\x02 \x01(\x0e\x32\x31.chromiumos.test.api.LeaseDeviceResponseErrorType\x12\x14\n\x0c\x65rror_string\x18\x03 \x01(\t\"a\n\x17\x42ulkLeaseDevicesRequest\x12\x46\n\x15lease_device_requests\x18\x01 \x03(\x0b\x32\'.chromiumos.test.api.LeaseDeviceRequest\"\xc6\x01\n\x18\x42ulkLeaseDevicesResponse\x12H\n\x16lease_device_responses\x18\x01 \x03(\x0b\x32(.chromiumos.test.api.LeaseDeviceResponse\x12J\n\nerror_type\x18\x02 \x01(\x0e\x32\x36.chromiumos.test.api.BulkLeaseDevicesResponseErrorType\x12\x14\n\x0c\x65rror_string\x18\x03 \x01(\t\"f\n\x14ReleaseDeviceRequest\x12\x10\n\x08lease_id\x18\x01 \x01(\t\x12<\n\x15\x64ut_after_lease_state\x18\x02 \x01(\x0e\x32\x1d.chromiumos.test.api.DutState\"\x88\x01\n\x15ReleaseDeviceResponse\x12\x10\n\x08lease_id\x18\x01 \x01(\t\x12G\n\nerror_type\x18\x02 \x01(\x0e\x32\x33.chromiumos.test.api.ReleaseDeviceResponseErrorType\x12\x14\n\x0c\x65rror_string\x18\x03 \x01(\t\" \n\x10GetDeviceRequest\x12\x0c\n\x04name\x18\x01 \x01(\t\"[\n\x12ListDevicesRequest\x12\x0e\n\x06parent\x18\x01 \x01(\t\x12\x11\n\tpage_size\x18\x02 \x01(\x05\x12\x12\n\npage_token\x18\x03 \x01(\t\x12\x0e\n\x06\x66ilter\x18\x04 \x01(\t\"\\\n\x13ListDevicesResponse\x12,\n\x07\x64\x65vices\x18\x01 \x03(\x0b\x32\x1b.chromiumos.test.api.Device\x12\x17\n\x0fnext_page_token\x18\x02 \x01(\t\"m\n\x17ListDeviceLeasesRequest\x12\x13\n\tdevice_id\x18\x01 \x01(\tH\x00\x12\x10\n\x06\x64ut_id\x18\x02 \x01(\tH\x00\x12\x11\n\tpage_size\x18\x03 \x01(\x05\x12\x12\n\npage_token\x18\x04 \x01(\tB\x04\n\x02id\"r\n\x18ListDeviceLeasesResponse\x12=\n\rlease_records\x18\x01 \x03(\x0b\x32&.chromiumos.test.api.DeviceLeaseRecord\x12\x17\n\x0fnext_page_token\x18\x02 \x01(\t\"Q\n\x1aValidateDeviceLeaseRequest\x12\x10\n\x08lease_id\x18\x01 \x01(\t\x12\x11\n\tdevice_id\x18\x02 \x01(\t\x12\x0e\n\x06\x64ut_id\x18\x03 \x01(\t\"w\n\x1bValidateDeviceLeaseResponse\x12\r\n\x05valid\x18\x01 \x01(\x08\x12\x33\n\x0f\x65xpiration_time\x18\x02 \x01(\x0b\x32\x1a.google.protobuf.Timestamp\x12\x14\n\x0c\x65rror_string\x18\x03 \x01(\t*\\\n\nDeviceType\x12\x1b\n\x17\x44\x45VICE_TYPE_UNSPECIFIED\x10\x00\x12\x17\n\x13\x44\x45VICE_TYPE_VIRTUAL\x10\x01\x12\x18\n\x14\x44\x45VICE_TYPE_PHYSICAL\x10\x02*`\n\x0b\x44\x65viceState\x12\x1c\n\x18\x44\x45VICE_STATE_UNSPECIFIED\x10\x00\x12\x1a\n\x16\x44\x45VICE_STATE_AVAILABLE\x10\x01\x12\x17\n\x13\x44\x45VICE_STATE_LEASED\x10\x02*\x8c\x01\n\x1cLeaseDeviceResponseErrorType\x12\x19\n\x15LEASE_ERROR_TYPE_NONE\x10\x00\x12%\n!LEASE_ERROR_TYPE_DEVICE_NOT_FOUND\x10\x01\x12*\n&LEASE_ERROR_TYPE_DEVICE_ALREADY_LEASED\x10\x02*\xa5\x01\n!BulkLeaseDevicesResponseErrorType\x12\x1e\n\x1a\x42ULK_LEASE_ERROR_TYPE_NONE\x10\x00\x12/\n+BULK_LEASE_ERROR_TYPE_INTERNAL_DATABASE_ERR\x10\x01\x12/\n+BULK_LEASE_ERROR_TYPE_PARTIAL_LEASE_FAILURE\x10\x02*]\n\x1eReleaseDeviceResponseErrorType\x12\x13\n\x0f\x45RROR_TYPE_NONE\x10\x00\x12&\n\"ERROR_TYPE_DEVICE_ALREADY_RELEASED\x10\x01\x32\xdf\x06\n\x12\x44\x65viceLeaseService\x12\x62\n\x0bLeaseDevice\x12\'.chromiumos.test.api.LeaseDeviceRequest\x1a(.chromiumos.test.api.LeaseDeviceResponse\"\x00\x12q\n\x10\x42ulkLeaseDevices\x12,.chromiumos.test.api.BulkLeaseDevicesRequest\x1a-.chromiumos.test.api.BulkLeaseDevicesResponse\"\x00\x12h\n\rReleaseDevice\x12).chromiumos.test.api.ReleaseDeviceRequest\x1a*.chromiumos.test.api.ReleaseDeviceResponse\"\x00\x12\x62\n\x0b\x45xtendLease\x12\'.chromiumos.test.api.ExtendLeaseRequest\x1a(.chromiumos.test.api.ExtendLeaseResponse\"\x00\x12Q\n\tGetDevice\x12%.chromiumos.test.api.GetDeviceRequest\x1a\x1b.chromiumos.test.api.Device\"\x00\x12\x62\n\x0bListDevices\x12\'.chromiumos.test.api.ListDevicesRequest\x1a(.chromiumos.test.api.ListDevicesResponse\"\x00\x12q\n\x10ListDeviceLeases\x12,.chromiumos.test.api.ListDeviceLeasesRequest\x1a-.chromiumos.test.api.ListDeviceLeasesResponse\"\x00\x12z\n\x13ValidateDeviceLease\x12/.chromiumos.test.api.ValidateDeviceLeaseRequest\x1a\x30.chromiumos.test.api.ValidateDeviceLeaseResponse\"\x00\x42/Z-go.chromium.org/chromiumos/config/go/test/apib\x06proto3'
+  serialized_pb=b'\n0chromiumos/test/api/device_manager_service.proto\x12\x13\x63hromiumos.test.api\x1a\x1egoogle/protobuf/duration.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a(chromiumos/test/api/device_leasing.proto\"\xfb\x01\n\x06\x44\x65vice\x12\n\n\x02id\x18\x01 \x01(\t\x12\x0e\n\x06\x64ut_id\x18\x06 \x01(\t\x12\x33\n\x07\x61\x64\x64ress\x18\x02 \x01(\x0b\x32\".chromiumos.test.api.DeviceAddress\x12-\n\x04type\x18\x03 \x01(\x0e\x32\x1f.chromiumos.test.api.DeviceType\x12/\n\x05state\x18\x04 \x01(\x0e\x32 .chromiumos.test.api.DeviceState\x12@\n\rhardware_reqs\x18\x05 \x01(\x0b\x32).chromiumos.test.api.HardwareRequirements\"+\n\rDeviceAddress\x12\x0c\n\x04host\x18\x01 \x01(\t\x12\x0c\n\x04port\x18\x02 \x01(\x05\"\x90\x06\n\x11\x44\x65viceLeaseRecord\x12\n\n\x02id\x18\x01 \x01(\t\x12\x17\n\x0fidempotency_key\x18\x02 \x01(\t\x12\x11\n\tdevice_id\x18\x03 \x01(\t\x12\x0e\n\x06\x64ut_id\x18\x0b \x01(\t\x12:\n\x0e\x64\x65vice_address\x18\x04 \x01(\x0b\x32\".chromiumos.test.api.DeviceAddress\x12\x34\n\x0b\x64\x65vice_type\x18\x05 \x01(\x0e\x32\x1f.chromiumos.test.api.DeviceType\x12/\n\x0bleased_time\x18\x06 \x01(\x0b\x32\x1a.google.protobuf.Timestamp\x12\x31\n\rreleased_time\x18\x07 \x01(\x0b\x32\x1a.google.protobuf.Timestamp\x12\x33\n\x0f\x65xpiration_time\x18\x08 \x01(\x0b\x32\x1a.google.protobuf.Timestamp\x12\x35\n\x11last_updated_time\x18\t \x01(\x0b\x32\x1a.google.protobuf.Timestamp\x12Y\n\x12request_parameters\x18\n \x03(\x0b\x32=.chromiumos.test.api.DeviceLeaseRecord.RequestParametersEntry\x12M\n\x0cuser_payload\x18\x0c \x03(\x0b\x32\x37.chromiumos.test.api.DeviceLeaseRecord.UserPayloadEntry\x12\x14\n\x0cis_activated\x18\r \x01(\x08\x12\x32\n\x0e\x61\x63tivated_time\x18\x0e \x01(\x0b\x32\x1a.google.protobuf.Timestamp\x12\x0f\n\x07task_id\x18\x0f \x01(\t\x1a\x38\n\x16RequestParametersEntry\x12\x0b\n\x03key\x18\x01 \x01(\t\x12\r\n\x05value\x18\x02 \x01(\t:\x02\x38\x01\x1a\x32\n\x10UserPayloadEntry\x12\x0b\n\x03key\x18\x01 \x01(\t\x12\r\n\x05value\x18\x02 \x01(\t:\x02\x38\x01\"\xd0\x03\n\x12LeaseDeviceRequest\x12\x17\n\x0fidempotency_key\x18\x01 \x01(\t\x12\x14\n\x0con_behalf_of\x18\x02 \x01(\t\x12\x10\n\x08quota_id\x18\x03 \x01(\t\x12\x31\n\x0elease_duration\x18\x04 \x01(\x0b\x32\x19.google.protobuf.Duration\x12\x39\n\x0cvm_host_reqs\x18\x05 \x01(\x0b\x32#.chromiumos.test.api.VMRequirements\x12G\n\x14hardware_device_reqs\x18\x06 \x01(\x0b\x32).chromiumos.test.api.HardwareRequirements\x12N\n\x0cuser_payload\x18\x07 \x03(\x0b\x32\x38.chromiumos.test.api.LeaseDeviceRequest.UserPayloadEntry\x12>\n\x17on_expiration_dut_state\x18\x08 \x01(\x0e\x32\x1d.chromiumos.test.api.DutState\x1a\x32\n\x10UserPayloadEntry\x12\x0b\n\x03key\x18\x01 \x01(\t\x12\r\n\x05value\x18\x02 \x01(\t:\x02\x38\x01\"\xb0\x01\n\x13LeaseDeviceResponse\x12<\n\x0c\x64\x65vice_lease\x18\x01 \x01(\x0b\x32&.chromiumos.test.api.DeviceLeaseRecord\x12\x45\n\nerror_type\x18\x02 \x01(\x0e\x32\x31.chromiumos.test.api.LeaseDeviceResponseErrorType\x12\x14\n\x0c\x65rror_string\x18\x03 \x01(\t\"a\n\x17\x42ulkLeaseDevicesRequest\x12\x46\n\x15lease_device_requests\x18\x01 \x03(\x0b\x32\'.chromiumos.test.api.LeaseDeviceRequest\"\xc6\x01\n\x18\x42ulkLeaseDevicesResponse\x12H\n\x16lease_device_responses\x18\x01 \x03(\x0b\x32(.chromiumos.test.api.LeaseDeviceResponse\x12J\n\nerror_type\x18\x02 \x01(\x0e\x32\x36.chromiumos.test.api.BulkLeaseDevicesResponseErrorType\x12\x14\n\x0c\x65rror_string\x18\x03 \x01(\t\"\x8a\x01\n\x14ReleaseDeviceRequest\x12\x10\n\x08lease_id\x18\x01 \x01(\t\x12<\n\x15\x64ut_after_lease_state\x18\x02 \x01(\x0e\x32\x1d.chromiumos.test.api.DutState\x12\x0f\n\x07task_id\x18\x03 \x01(\t\x12\x11\n\tdevice_id\x18\x04 \x01(\t\"\x88\x01\n\x15ReleaseDeviceResponse\x12\x10\n\x08lease_id\x18\x01 \x01(\t\x12G\n\nerror_type\x18\x02 \x01(\x0e\x32\x33.chromiumos.test.api.ReleaseDeviceResponseErrorType\x12\x14\n\x0c\x65rror_string\x18\x03 \x01(\t\" \n\x10GetDeviceRequest\x12\x0c\n\x04name\x18\x01 \x01(\t\"[\n\x12ListDevicesRequest\x12\x0e\n\x06parent\x18\x01 \x01(\t\x12\x11\n\tpage_size\x18\x02 \x01(\x05\x12\x12\n\npage_token\x18\x03 \x01(\t\x12\x0e\n\x06\x66ilter\x18\x04 \x01(\t\"\\\n\x13ListDevicesResponse\x12,\n\x07\x64\x65vices\x18\x01 \x03(\x0b\x32\x1b.chromiumos.test.api.Device\x12\x17\n\x0fnext_page_token\x18\x02 \x01(\t\"m\n\x17ListDeviceLeasesRequest\x12\x13\n\tdevice_id\x18\x01 \x01(\tH\x00\x12\x10\n\x06\x64ut_id\x18\x02 \x01(\tH\x00\x12\x11\n\tpage_size\x18\x03 \x01(\x05\x12\x12\n\npage_token\x18\x04 \x01(\tB\x04\n\x02id\"r\n\x18ListDeviceLeasesResponse\x12=\n\rlease_records\x18\x01 \x03(\x0b\x32&.chromiumos.test.api.DeviceLeaseRecord\x12\x17\n\x0fnext_page_token\x18\x02 \x01(\t\"b\n\x1aValidateDeviceLeaseRequest\x12\x10\n\x08lease_id\x18\x01 \x01(\t\x12\x11\n\tdevice_id\x18\x02 \x01(\t\x12\x0e\n\x06\x64ut_id\x18\x03 \x01(\t\x12\x0f\n\x07task_id\x18\x04 \x01(\t\"w\n\x1bValidateDeviceLeaseResponse\x12\r\n\x05valid\x18\x01 \x01(\x08\x12\x33\n\x0f\x65xpiration_time\x18\x02 \x01(\x0b\x32\x1a.google.protobuf.Timestamp\x12\x14\n\x0c\x65rror_string\x18\x03 \x01(\t\"\x7f\n\x14\x41\x63tivateLeaseRequest\x12\x10\n\x08lease_id\x18\x01 \x01(\t\x12\x0f\n\x07task_id\x18\x02 \x01(\t\x12\x31\n\x0elease_duration\x18\x03 \x01(\x0b\x32\x19.google.protobuf.Duration\x12\x11\n\tdevice_id\x18\x04 \x01(\t\"\xb4\x01\n\x15\x41\x63tivateLeaseResponse\x12<\n\x0c\x64\x65vice_lease\x18\x01 \x01(\x0b\x32&.chromiumos.test.api.DeviceLeaseRecord\x12G\n\nerror_type\x18\x02 \x01(\x0e\x32\x33.chromiumos.test.api.ActivateLeaseResponseErrorType\x12\x14\n\x0c\x65rror_string\x18\x03 \x01(\t\"g\n\x19\x42ulkActivateLeasesRequest\x12J\n\x17\x61\x63tivate_lease_requests\x18\x01 \x03(\x0b\x32).chromiumos.test.api.ActivateLeaseRequest\"\xce\x01\n\x1a\x42ulkActivateLeasesResponse\x12L\n\x18\x61\x63tivate_lease_responses\x18\x01 \x03(\x0b\x32*.chromiumos.test.api.ActivateLeaseResponse\x12L\n\nerror_type\x18\x02 \x01(\x0e\x32\x38.chromiumos.test.api.BulkActivateLeasesResponseErrorType\x12\x14\n\x0c\x65rror_string\x18\x03 \x01(\t*\\\n\nDeviceType\x12\x1b\n\x17\x44\x45VICE_TYPE_UNSPECIFIED\x10\x00\x12\x17\n\x13\x44\x45VICE_TYPE_VIRTUAL\x10\x01\x12\x18\n\x14\x44\x45VICE_TYPE_PHYSICAL\x10\x02*`\n\x0b\x44\x65viceState\x12\x1c\n\x18\x44\x45VICE_STATE_UNSPECIFIED\x10\x00\x12\x1a\n\x16\x44\x45VICE_STATE_AVAILABLE\x10\x01\x12\x17\n\x13\x44\x45VICE_STATE_LEASED\x10\x02*\x8c\x01\n\x1cLeaseDeviceResponseErrorType\x12\x19\n\x15LEASE_ERROR_TYPE_NONE\x10\x00\x12%\n!LEASE_ERROR_TYPE_DEVICE_NOT_FOUND\x10\x01\x12*\n&LEASE_ERROR_TYPE_DEVICE_ALREADY_LEASED\x10\x02*\xa5\x01\n!BulkLeaseDevicesResponseErrorType\x12\x1e\n\x1a\x42ULK_LEASE_ERROR_TYPE_NONE\x10\x00\x12/\n+BULK_LEASE_ERROR_TYPE_INTERNAL_DATABASE_ERR\x10\x01\x12/\n+BULK_LEASE_ERROR_TYPE_PARTIAL_LEASE_FAILURE\x10\x02*]\n\x1eReleaseDeviceResponseErrorType\x12\x13\n\x0f\x45RROR_TYPE_NONE\x10\x00\x12&\n\"ERROR_TYPE_DEVICE_ALREADY_RELEASED\x10\x01*\xe9\x01\n\x1e\x41\x63tivateLeaseResponseErrorType\x12\x1c\n\x18\x41\x43TIVATE_ERROR_TYPE_NONE\x10\x00\x12\'\n#ACTIVATE_ERROR_TYPE_LEASE_NOT_FOUND\x10\x01\x12.\n*ACTIVATE_ERROR_TYPE_LEASE_ALREADY_RELEASED\x10\x02\x12%\n!ACTIVATE_ERROR_TYPE_LEASE_EXPIRED\x10\x03\x12)\n%ACTIVATE_ERROR_TYPE_ALREADY_ACTIVATED\x10\x04*\x81\x01\n#BulkActivateLeasesResponseErrorType\x12!\n\x1d\x42ULK_ACTIVATE_ERROR_TYPE_NONE\x10\x00\x12\x37\n3BULK_ACTIVATE_ERROR_TYPE_PARTIAL_ACTIVATION_FAILURE\x10\x01\x32\xc2\x08\n\x12\x44\x65viceLeaseService\x12\x62\n\x0bLeaseDevice\x12\'.chromiumos.test.api.LeaseDeviceRequest\x1a(.chromiumos.test.api.LeaseDeviceResponse\"\x00\x12q\n\x10\x42ulkLeaseDevices\x12,.chromiumos.test.api.BulkLeaseDevicesRequest\x1a-.chromiumos.test.api.BulkLeaseDevicesResponse\"\x00\x12h\n\rReleaseDevice\x12).chromiumos.test.api.ReleaseDeviceRequest\x1a*.chromiumos.test.api.ReleaseDeviceResponse\"\x00\x12\x62\n\x0b\x45xtendLease\x12\'.chromiumos.test.api.ExtendLeaseRequest\x1a(.chromiumos.test.api.ExtendLeaseResponse\"\x00\x12Q\n\tGetDevice\x12%.chromiumos.test.api.GetDeviceRequest\x1a\x1b.chromiumos.test.api.Device\"\x00\x12\x62\n\x0bListDevices\x12\'.chromiumos.test.api.ListDevicesRequest\x1a(.chromiumos.test.api.ListDevicesResponse\"\x00\x12q\n\x10ListDeviceLeases\x12,.chromiumos.test.api.ListDeviceLeasesRequest\x1a-.chromiumos.test.api.ListDeviceLeasesResponse\"\x00\x12z\n\x13ValidateDeviceLease\x12/.chromiumos.test.api.ValidateDeviceLeaseRequest\x1a\x30.chromiumos.test.api.ValidateDeviceLeaseResponse\"\x00\x12h\n\rActivateLease\x12).chromiumos.test.api.ActivateLeaseRequest\x1a*.chromiumos.test.api.ActivateLeaseResponse\"\x00\x12w\n\x12\x42ulkActivateLeases\x12..chromiumos.test.api.BulkActivateLeasesRequest\x1a/.chromiumos.test.api.BulkActivateLeasesResponse\"\x00\x42/Z-go.chromium.org/chromiumos/config/go/test/apib\x06proto3'
   ,
   dependencies=[google_dot_protobuf_dot_duration__pb2.DESCRIPTOR,google_dot_protobuf_dot_timestamp__pb2.DESCRIPTOR,chromiumos_dot_test_dot_api_dot_device__leasing__pb2.DESCRIPTOR,])
 
@@ -52,8 +52,8 @@ _DEVICETYPE = _descriptor.EnumDescriptor(
   ],
   containing_type=None,
   serialized_options=None,
-  serialized_start=3016,
-  serialized_end=3108,
+  serialized_start=3787,
+  serialized_end=3879,
 )
 _sym_db.RegisterEnumDescriptor(_DEVICETYPE)
 
@@ -83,8 +83,8 @@ _DEVICESTATE = _descriptor.EnumDescriptor(
   ],
   containing_type=None,
   serialized_options=None,
-  serialized_start=3110,
-  serialized_end=3206,
+  serialized_start=3881,
+  serialized_end=3977,
 )
 _sym_db.RegisterEnumDescriptor(_DEVICESTATE)
 
@@ -114,8 +114,8 @@ _LEASEDEVICERESPONSEERRORTYPE = _descriptor.EnumDescriptor(
   ],
   containing_type=None,
   serialized_options=None,
-  serialized_start=3209,
-  serialized_end=3349,
+  serialized_start=3980,
+  serialized_end=4120,
 )
 _sym_db.RegisterEnumDescriptor(_LEASEDEVICERESPONSEERRORTYPE)
 
@@ -145,8 +145,8 @@ _BULKLEASEDEVICESRESPONSEERRORTYPE = _descriptor.EnumDescriptor(
   ],
   containing_type=None,
   serialized_options=None,
-  serialized_start=3352,
-  serialized_end=3517,
+  serialized_start=4123,
+  serialized_end=4288,
 )
 _sym_db.RegisterEnumDescriptor(_BULKLEASEDEVICESRESPONSEERRORTYPE)
 
@@ -171,12 +171,79 @@ _RELEASEDEVICERESPONSEERRORTYPE = _descriptor.EnumDescriptor(
   ],
   containing_type=None,
   serialized_options=None,
-  serialized_start=3519,
-  serialized_end=3612,
+  serialized_start=4290,
+  serialized_end=4383,
 )
 _sym_db.RegisterEnumDescriptor(_RELEASEDEVICERESPONSEERRORTYPE)
 
 ReleaseDeviceResponseErrorType = enum_type_wrapper.EnumTypeWrapper(_RELEASEDEVICERESPONSEERRORTYPE)
+_ACTIVATELEASERESPONSEERRORTYPE = _descriptor.EnumDescriptor(
+  name='ActivateLeaseResponseErrorType',
+  full_name='chromiumos.test.api.ActivateLeaseResponseErrorType',
+  filename=None,
+  file=DESCRIPTOR,
+  create_key=_descriptor._internal_create_key,
+  values=[
+    _descriptor.EnumValueDescriptor(
+      name='ACTIVATE_ERROR_TYPE_NONE', index=0, number=0,
+      serialized_options=None,
+      type=None,
+      create_key=_descriptor._internal_create_key),
+    _descriptor.EnumValueDescriptor(
+      name='ACTIVATE_ERROR_TYPE_LEASE_NOT_FOUND', index=1, number=1,
+      serialized_options=None,
+      type=None,
+      create_key=_descriptor._internal_create_key),
+    _descriptor.EnumValueDescriptor(
+      name='ACTIVATE_ERROR_TYPE_LEASE_ALREADY_RELEASED', index=2, number=2,
+      serialized_options=None,
+      type=None,
+      create_key=_descriptor._internal_create_key),
+    _descriptor.EnumValueDescriptor(
+      name='ACTIVATE_ERROR_TYPE_LEASE_EXPIRED', index=3, number=3,
+      serialized_options=None,
+      type=None,
+      create_key=_descriptor._internal_create_key),
+    _descriptor.EnumValueDescriptor(
+      name='ACTIVATE_ERROR_TYPE_ALREADY_ACTIVATED', index=4, number=4,
+      serialized_options=None,
+      type=None,
+      create_key=_descriptor._internal_create_key),
+  ],
+  containing_type=None,
+  serialized_options=None,
+  serialized_start=4386,
+  serialized_end=4619,
+)
+_sym_db.RegisterEnumDescriptor(_ACTIVATELEASERESPONSEERRORTYPE)
+
+ActivateLeaseResponseErrorType = enum_type_wrapper.EnumTypeWrapper(_ACTIVATELEASERESPONSEERRORTYPE)
+_BULKACTIVATELEASESRESPONSEERRORTYPE = _descriptor.EnumDescriptor(
+  name='BulkActivateLeasesResponseErrorType',
+  full_name='chromiumos.test.api.BulkActivateLeasesResponseErrorType',
+  filename=None,
+  file=DESCRIPTOR,
+  create_key=_descriptor._internal_create_key,
+  values=[
+    _descriptor.EnumValueDescriptor(
+      name='BULK_ACTIVATE_ERROR_TYPE_NONE', index=0, number=0,
+      serialized_options=None,
+      type=None,
+      create_key=_descriptor._internal_create_key),
+    _descriptor.EnumValueDescriptor(
+      name='BULK_ACTIVATE_ERROR_TYPE_PARTIAL_ACTIVATION_FAILURE', index=1, number=1,
+      serialized_options=None,
+      type=None,
+      create_key=_descriptor._internal_create_key),
+  ],
+  containing_type=None,
+  serialized_options=None,
+  serialized_start=4622,
+  serialized_end=4751,
+)
+_sym_db.RegisterEnumDescriptor(_BULKACTIVATELEASESRESPONSEERRORTYPE)
+
+BulkActivateLeasesResponseErrorType = enum_type_wrapper.EnumTypeWrapper(_BULKACTIVATELEASESRESPONSEERRORTYPE)
 DEVICE_TYPE_UNSPECIFIED = 0
 DEVICE_TYPE_VIRTUAL = 1
 DEVICE_TYPE_PHYSICAL = 2
@@ -191,6 +258,13 @@ BULK_LEASE_ERROR_TYPE_INTERNAL_DATABASE_ERR = 1
 BULK_LEASE_ERROR_TYPE_PARTIAL_LEASE_FAILURE = 2
 ERROR_TYPE_NONE = 0
 ERROR_TYPE_DEVICE_ALREADY_RELEASED = 1
+ACTIVATE_ERROR_TYPE_NONE = 0
+ACTIVATE_ERROR_TYPE_LEASE_NOT_FOUND = 1
+ACTIVATE_ERROR_TYPE_LEASE_ALREADY_RELEASED = 2
+ACTIVATE_ERROR_TYPE_LEASE_EXPIRED = 3
+ACTIVATE_ERROR_TYPE_ALREADY_ACTIVATED = 4
+BULK_ACTIVATE_ERROR_TYPE_NONE = 0
+BULK_ACTIVATE_ERROR_TYPE_PARTIAL_ACTIVATION_FAILURE = 1
 
 
 
@@ -334,8 +408,8 @@ _DEVICELEASERECORD_REQUESTPARAMETERSENTRY = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=1065,
-  serialized_end=1121,
+  serialized_start=1156,
+  serialized_end=1212,
 )
 
 _DEVICELEASERECORD_USERPAYLOADENTRY = _descriptor.Descriptor(
@@ -372,8 +446,8 @@ _DEVICELEASERECORD_USERPAYLOADENTRY = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=1123,
-  serialized_end=1173,
+  serialized_start=1214,
+  serialized_end=1264,
 )
 
 _DEVICELEASERECORD = _descriptor.Descriptor(
@@ -468,6 +542,27 @@ _DEVICELEASERECORD = _descriptor.Descriptor(
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
+    _descriptor.FieldDescriptor(
+      name='is_activated', full_name='chromiumos.test.api.DeviceLeaseRecord.is_activated', index=12,
+      number=13, type=8, cpp_type=7, label=1,
+      has_default_value=False, default_value=False,
+      message_type=None, enum_type=None, containing_type=None,
+      is_extension=False, extension_scope=None,
+      serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
+    _descriptor.FieldDescriptor(
+      name='activated_time', full_name='chromiumos.test.api.DeviceLeaseRecord.activated_time', index=13,
+      number=14, type=11, cpp_type=10, label=1,
+      has_default_value=False, default_value=None,
+      message_type=None, enum_type=None, containing_type=None,
+      is_extension=False, extension_scope=None,
+      serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
+    _descriptor.FieldDescriptor(
+      name='task_id', full_name='chromiumos.test.api.DeviceLeaseRecord.task_id', index=14,
+      number=15, type=9, cpp_type=9, label=1,
+      has_default_value=False, default_value=b"".decode('utf-8'),
+      message_type=None, enum_type=None, containing_type=None,
+      is_extension=False, extension_scope=None,
+      serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
   ],
   extensions=[
   ],
@@ -481,7 +576,7 @@ _DEVICELEASERECORD = _descriptor.Descriptor(
   oneofs=[
   ],
   serialized_start=480,
-  serialized_end=1173,
+  serialized_end=1264,
 )
 
 
@@ -519,8 +614,8 @@ _LEASEDEVICEREQUEST_USERPAYLOADENTRY = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=1123,
-  serialized_end=1173,
+  serialized_start=1214,
+  serialized_end=1264,
 )
 
 _LEASEDEVICEREQUEST = _descriptor.Descriptor(
@@ -599,8 +694,8 @@ _LEASEDEVICEREQUEST = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=1176,
-  serialized_end=1640,
+  serialized_start=1267,
+  serialized_end=1731,
 )
 
 
@@ -645,8 +740,8 @@ _LEASEDEVICERESPONSE = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=1643,
-  serialized_end=1819,
+  serialized_start=1734,
+  serialized_end=1910,
 )
 
 
@@ -677,8 +772,8 @@ _BULKLEASEDEVICESREQUEST = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=1821,
-  serialized_end=1918,
+  serialized_start=1912,
+  serialized_end=2009,
 )
 
 
@@ -723,8 +818,8 @@ _BULKLEASEDEVICESRESPONSE = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=1921,
-  serialized_end=2119,
+  serialized_start=2012,
+  serialized_end=2210,
 )
 
 
@@ -750,6 +845,20 @@ _RELEASEDEVICEREQUEST = _descriptor.Descriptor(
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
+    _descriptor.FieldDescriptor(
+      name='task_id', full_name='chromiumos.test.api.ReleaseDeviceRequest.task_id', index=2,
+      number=3, type=9, cpp_type=9, label=1,
+      has_default_value=False, default_value=b"".decode('utf-8'),
+      message_type=None, enum_type=None, containing_type=None,
+      is_extension=False, extension_scope=None,
+      serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
+    _descriptor.FieldDescriptor(
+      name='device_id', full_name='chromiumos.test.api.ReleaseDeviceRequest.device_id', index=3,
+      number=4, type=9, cpp_type=9, label=1,
+      has_default_value=False, default_value=b"".decode('utf-8'),
+      message_type=None, enum_type=None, containing_type=None,
+      is_extension=False, extension_scope=None,
+      serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
   ],
   extensions=[
   ],
@@ -762,8 +871,8 @@ _RELEASEDEVICEREQUEST = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=2121,
-  serialized_end=2223,
+  serialized_start=2213,
+  serialized_end=2351,
 )
 
 
@@ -808,8 +917,8 @@ _RELEASEDEVICERESPONSE = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=2226,
-  serialized_end=2362,
+  serialized_start=2354,
+  serialized_end=2490,
 )
 
 
@@ -840,8 +949,8 @@ _GETDEVICEREQUEST = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=2364,
-  serialized_end=2396,
+  serialized_start=2492,
+  serialized_end=2524,
 )
 
 
@@ -893,8 +1002,8 @@ _LISTDEVICESREQUEST = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=2398,
-  serialized_end=2489,
+  serialized_start=2526,
+  serialized_end=2617,
 )
 
 
@@ -932,8 +1041,8 @@ _LISTDEVICESRESPONSE = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=2491,
-  serialized_end=2583,
+  serialized_start=2619,
+  serialized_end=2711,
 )
 
 
@@ -990,8 +1099,8 @@ _LISTDEVICELEASESREQUEST = _descriptor.Descriptor(
       create_key=_descriptor._internal_create_key,
     fields=[]),
   ],
-  serialized_start=2585,
-  serialized_end=2694,
+  serialized_start=2713,
+  serialized_end=2822,
 )
 
 
@@ -1029,8 +1138,8 @@ _LISTDEVICELEASESRESPONSE = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=2696,
-  serialized_end=2810,
+  serialized_start=2824,
+  serialized_end=2938,
 )
 
 
@@ -1063,6 +1172,13 @@ _VALIDATEDEVICELEASEREQUEST = _descriptor.Descriptor(
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
+    _descriptor.FieldDescriptor(
+      name='task_id', full_name='chromiumos.test.api.ValidateDeviceLeaseRequest.task_id', index=3,
+      number=4, type=9, cpp_type=9, label=1,
+      has_default_value=False, default_value=b"".decode('utf-8'),
+      message_type=None, enum_type=None, containing_type=None,
+      is_extension=False, extension_scope=None,
+      serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
   ],
   extensions=[
   ],
@@ -1075,8 +1191,8 @@ _VALIDATEDEVICELEASEREQUEST = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=2812,
-  serialized_end=2893,
+  serialized_start=2940,
+  serialized_end=3038,
 )
 
 
@@ -1121,8 +1237,185 @@ _VALIDATEDEVICELEASERESPONSE = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=2895,
-  serialized_end=3014,
+  serialized_start=3040,
+  serialized_end=3159,
+)
+
+
+_ACTIVATELEASEREQUEST = _descriptor.Descriptor(
+  name='ActivateLeaseRequest',
+  full_name='chromiumos.test.api.ActivateLeaseRequest',
+  filename=None,
+  file=DESCRIPTOR,
+  containing_type=None,
+  create_key=_descriptor._internal_create_key,
+  fields=[
+    _descriptor.FieldDescriptor(
+      name='lease_id', full_name='chromiumos.test.api.ActivateLeaseRequest.lease_id', index=0,
+      number=1, type=9, cpp_type=9, label=1,
+      has_default_value=False, default_value=b"".decode('utf-8'),
+      message_type=None, enum_type=None, containing_type=None,
+      is_extension=False, extension_scope=None,
+      serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
+    _descriptor.FieldDescriptor(
+      name='task_id', full_name='chromiumos.test.api.ActivateLeaseRequest.task_id', index=1,
+      number=2, type=9, cpp_type=9, label=1,
+      has_default_value=False, default_value=b"".decode('utf-8'),
+      message_type=None, enum_type=None, containing_type=None,
+      is_extension=False, extension_scope=None,
+      serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
+    _descriptor.FieldDescriptor(
+      name='lease_duration', full_name='chromiumos.test.api.ActivateLeaseRequest.lease_duration', index=2,
+      number=3, type=11, cpp_type=10, label=1,
+      has_default_value=False, default_value=None,
+      message_type=None, enum_type=None, containing_type=None,
+      is_extension=False, extension_scope=None,
+      serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
+    _descriptor.FieldDescriptor(
+      name='device_id', full_name='chromiumos.test.api.ActivateLeaseRequest.device_id', index=3,
+      number=4, type=9, cpp_type=9, label=1,
+      has_default_value=False, default_value=b"".decode('utf-8'),
+      message_type=None, enum_type=None, containing_type=None,
+      is_extension=False, extension_scope=None,
+      serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
+  ],
+  extensions=[
+  ],
+  nested_types=[],
+  enum_types=[
+  ],
+  serialized_options=None,
+  is_extendable=False,
+  syntax='proto3',
+  extension_ranges=[],
+  oneofs=[
+  ],
+  serialized_start=3161,
+  serialized_end=3288,
+)
+
+
+_ACTIVATELEASERESPONSE = _descriptor.Descriptor(
+  name='ActivateLeaseResponse',
+  full_name='chromiumos.test.api.ActivateLeaseResponse',
+  filename=None,
+  file=DESCRIPTOR,
+  containing_type=None,
+  create_key=_descriptor._internal_create_key,
+  fields=[
+    _descriptor.FieldDescriptor(
+      name='device_lease', full_name='chromiumos.test.api.ActivateLeaseResponse.device_lease', index=0,
+      number=1, type=11, cpp_type=10, label=1,
+      has_default_value=False, default_value=None,
+      message_type=None, enum_type=None, containing_type=None,
+      is_extension=False, extension_scope=None,
+      serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
+    _descriptor.FieldDescriptor(
+      name='error_type', full_name='chromiumos.test.api.ActivateLeaseResponse.error_type', index=1,
+      number=2, type=14, cpp_type=8, label=1,
+      has_default_value=False, default_value=0,
+      message_type=None, enum_type=None, containing_type=None,
+      is_extension=False, extension_scope=None,
+      serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
+    _descriptor.FieldDescriptor(
+      name='error_string', full_name='chromiumos.test.api.ActivateLeaseResponse.error_string', index=2,
+      number=3, type=9, cpp_type=9, label=1,
+      has_default_value=False, default_value=b"".decode('utf-8'),
+      message_type=None, enum_type=None, containing_type=None,
+      is_extension=False, extension_scope=None,
+      serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
+  ],
+  extensions=[
+  ],
+  nested_types=[],
+  enum_types=[
+  ],
+  serialized_options=None,
+  is_extendable=False,
+  syntax='proto3',
+  extension_ranges=[],
+  oneofs=[
+  ],
+  serialized_start=3291,
+  serialized_end=3471,
+)
+
+
+_BULKACTIVATELEASESREQUEST = _descriptor.Descriptor(
+  name='BulkActivateLeasesRequest',
+  full_name='chromiumos.test.api.BulkActivateLeasesRequest',
+  filename=None,
+  file=DESCRIPTOR,
+  containing_type=None,
+  create_key=_descriptor._internal_create_key,
+  fields=[
+    _descriptor.FieldDescriptor(
+      name='activate_lease_requests', full_name='chromiumos.test.api.BulkActivateLeasesRequest.activate_lease_requests', index=0,
+      number=1, type=11, cpp_type=10, label=3,
+      has_default_value=False, default_value=[],
+      message_type=None, enum_type=None, containing_type=None,
+      is_extension=False, extension_scope=None,
+      serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
+  ],
+  extensions=[
+  ],
+  nested_types=[],
+  enum_types=[
+  ],
+  serialized_options=None,
+  is_extendable=False,
+  syntax='proto3',
+  extension_ranges=[],
+  oneofs=[
+  ],
+  serialized_start=3473,
+  serialized_end=3576,
+)
+
+
+_BULKACTIVATELEASESRESPONSE = _descriptor.Descriptor(
+  name='BulkActivateLeasesResponse',
+  full_name='chromiumos.test.api.BulkActivateLeasesResponse',
+  filename=None,
+  file=DESCRIPTOR,
+  containing_type=None,
+  create_key=_descriptor._internal_create_key,
+  fields=[
+    _descriptor.FieldDescriptor(
+      name='activate_lease_responses', full_name='chromiumos.test.api.BulkActivateLeasesResponse.activate_lease_responses', index=0,
+      number=1, type=11, cpp_type=10, label=3,
+      has_default_value=False, default_value=[],
+      message_type=None, enum_type=None, containing_type=None,
+      is_extension=False, extension_scope=None,
+      serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
+    _descriptor.FieldDescriptor(
+      name='error_type', full_name='chromiumos.test.api.BulkActivateLeasesResponse.error_type', index=1,
+      number=2, type=14, cpp_type=8, label=1,
+      has_default_value=False, default_value=0,
+      message_type=None, enum_type=None, containing_type=None,
+      is_extension=False, extension_scope=None,
+      serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
+    _descriptor.FieldDescriptor(
+      name='error_string', full_name='chromiumos.test.api.BulkActivateLeasesResponse.error_string', index=2,
+      number=3, type=9, cpp_type=9, label=1,
+      has_default_value=False, default_value=b"".decode('utf-8'),
+      message_type=None, enum_type=None, containing_type=None,
+      is_extension=False, extension_scope=None,
+      serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
+  ],
+  extensions=[
+  ],
+  nested_types=[],
+  enum_types=[
+  ],
+  serialized_options=None,
+  is_extendable=False,
+  syntax='proto3',
+  extension_ranges=[],
+  oneofs=[
+  ],
+  serialized_start=3579,
+  serialized_end=3785,
 )
 
 _DEVICE.fields_by_name['address'].message_type = _DEVICEADDRESS
@@ -1139,6 +1432,7 @@ _DEVICELEASERECORD.fields_by_name['expiration_time'].message_type = google_dot_p
 _DEVICELEASERECORD.fields_by_name['last_updated_time'].message_type = google_dot_protobuf_dot_timestamp__pb2._TIMESTAMP
 _DEVICELEASERECORD.fields_by_name['request_parameters'].message_type = _DEVICELEASERECORD_REQUESTPARAMETERSENTRY
 _DEVICELEASERECORD.fields_by_name['user_payload'].message_type = _DEVICELEASERECORD_USERPAYLOADENTRY
+_DEVICELEASERECORD.fields_by_name['activated_time'].message_type = google_dot_protobuf_dot_timestamp__pb2._TIMESTAMP
 _LEASEDEVICEREQUEST_USERPAYLOADENTRY.containing_type = _LEASEDEVICEREQUEST
 _LEASEDEVICEREQUEST.fields_by_name['lease_duration'].message_type = google_dot_protobuf_dot_duration__pb2._DURATION
 _LEASEDEVICEREQUEST.fields_by_name['vm_host_reqs'].message_type = chromiumos_dot_test_dot_api_dot_device__leasing__pb2._VMREQUIREMENTS
@@ -1161,6 +1455,12 @@ _LISTDEVICELEASESREQUEST.oneofs_by_name['id'].fields.append(
 _LISTDEVICELEASESREQUEST.fields_by_name['dut_id'].containing_oneof = _LISTDEVICELEASESREQUEST.oneofs_by_name['id']
 _LISTDEVICELEASESRESPONSE.fields_by_name['lease_records'].message_type = _DEVICELEASERECORD
 _VALIDATEDEVICELEASERESPONSE.fields_by_name['expiration_time'].message_type = google_dot_protobuf_dot_timestamp__pb2._TIMESTAMP
+_ACTIVATELEASEREQUEST.fields_by_name['lease_duration'].message_type = google_dot_protobuf_dot_duration__pb2._DURATION
+_ACTIVATELEASERESPONSE.fields_by_name['device_lease'].message_type = _DEVICELEASERECORD
+_ACTIVATELEASERESPONSE.fields_by_name['error_type'].enum_type = _ACTIVATELEASERESPONSEERRORTYPE
+_BULKACTIVATELEASESREQUEST.fields_by_name['activate_lease_requests'].message_type = _ACTIVATELEASEREQUEST
+_BULKACTIVATELEASESRESPONSE.fields_by_name['activate_lease_responses'].message_type = _ACTIVATELEASERESPONSE
+_BULKACTIVATELEASESRESPONSE.fields_by_name['error_type'].enum_type = _BULKACTIVATELEASESRESPONSEERRORTYPE
 DESCRIPTOR.message_types_by_name['Device'] = _DEVICE
 DESCRIPTOR.message_types_by_name['DeviceAddress'] = _DEVICEADDRESS
 DESCRIPTOR.message_types_by_name['DeviceLeaseRecord'] = _DEVICELEASERECORD
@@ -1177,11 +1477,17 @@ DESCRIPTOR.message_types_by_name['ListDeviceLeasesRequest'] = _LISTDEVICELEASESR
 DESCRIPTOR.message_types_by_name['ListDeviceLeasesResponse'] = _LISTDEVICELEASESRESPONSE
 DESCRIPTOR.message_types_by_name['ValidateDeviceLeaseRequest'] = _VALIDATEDEVICELEASEREQUEST
 DESCRIPTOR.message_types_by_name['ValidateDeviceLeaseResponse'] = _VALIDATEDEVICELEASERESPONSE
+DESCRIPTOR.message_types_by_name['ActivateLeaseRequest'] = _ACTIVATELEASEREQUEST
+DESCRIPTOR.message_types_by_name['ActivateLeaseResponse'] = _ACTIVATELEASERESPONSE
+DESCRIPTOR.message_types_by_name['BulkActivateLeasesRequest'] = _BULKACTIVATELEASESREQUEST
+DESCRIPTOR.message_types_by_name['BulkActivateLeasesResponse'] = _BULKACTIVATELEASESRESPONSE
 DESCRIPTOR.enum_types_by_name['DeviceType'] = _DEVICETYPE
 DESCRIPTOR.enum_types_by_name['DeviceState'] = _DEVICESTATE
 DESCRIPTOR.enum_types_by_name['LeaseDeviceResponseErrorType'] = _LEASEDEVICERESPONSEERRORTYPE
 DESCRIPTOR.enum_types_by_name['BulkLeaseDevicesResponseErrorType'] = _BULKLEASEDEVICESRESPONSEERRORTYPE
 DESCRIPTOR.enum_types_by_name['ReleaseDeviceResponseErrorType'] = _RELEASEDEVICERESPONSEERRORTYPE
+DESCRIPTOR.enum_types_by_name['ActivateLeaseResponseErrorType'] = _ACTIVATELEASERESPONSEERRORTYPE
+DESCRIPTOR.enum_types_by_name['BulkActivateLeasesResponseErrorType'] = _BULKACTIVATELEASESRESPONSEERRORTYPE
 _sym_db.RegisterFileDescriptor(DESCRIPTOR)
 
 Device = _reflection.GeneratedProtocolMessageType('Device', (_message.Message,), {
@@ -1320,6 +1626,34 @@ ValidateDeviceLeaseResponse = _reflection.GeneratedProtocolMessageType('Validate
   })
 _sym_db.RegisterMessage(ValidateDeviceLeaseResponse)
 
+ActivateLeaseRequest = _reflection.GeneratedProtocolMessageType('ActivateLeaseRequest', (_message.Message,), {
+  'DESCRIPTOR' : _ACTIVATELEASEREQUEST,
+  '__module__' : 'chromiumos.test.api.device_manager_service_pb2'
+  # @@protoc_insertion_point(class_scope:chromiumos.test.api.ActivateLeaseRequest)
+  })
+_sym_db.RegisterMessage(ActivateLeaseRequest)
+
+ActivateLeaseResponse = _reflection.GeneratedProtocolMessageType('ActivateLeaseResponse', (_message.Message,), {
+  'DESCRIPTOR' : _ACTIVATELEASERESPONSE,
+  '__module__' : 'chromiumos.test.api.device_manager_service_pb2'
+  # @@protoc_insertion_point(class_scope:chromiumos.test.api.ActivateLeaseResponse)
+  })
+_sym_db.RegisterMessage(ActivateLeaseResponse)
+
+BulkActivateLeasesRequest = _reflection.GeneratedProtocolMessageType('BulkActivateLeasesRequest', (_message.Message,), {
+  'DESCRIPTOR' : _BULKACTIVATELEASESREQUEST,
+  '__module__' : 'chromiumos.test.api.device_manager_service_pb2'
+  # @@protoc_insertion_point(class_scope:chromiumos.test.api.BulkActivateLeasesRequest)
+  })
+_sym_db.RegisterMessage(BulkActivateLeasesRequest)
+
+BulkActivateLeasesResponse = _reflection.GeneratedProtocolMessageType('BulkActivateLeasesResponse', (_message.Message,), {
+  'DESCRIPTOR' : _BULKACTIVATELEASESRESPONSE,
+  '__module__' : 'chromiumos.test.api.device_manager_service_pb2'
+  # @@protoc_insertion_point(class_scope:chromiumos.test.api.BulkActivateLeasesResponse)
+  })
+_sym_db.RegisterMessage(BulkActivateLeasesResponse)
+
 
 DESCRIPTOR._options = None
 _DEVICELEASERECORD_REQUESTPARAMETERSENTRY._options = None
@@ -1333,8 +1667,8 @@ _DEVICELEASESERVICE = _descriptor.ServiceDescriptor(
   index=0,
   serialized_options=None,
   create_key=_descriptor._internal_create_key,
-  serialized_start=3615,
-  serialized_end=4478,
+  serialized_start=4754,
+  serialized_end=5844,
   methods=[
   _descriptor.MethodDescriptor(
     name='LeaseDevice',
@@ -1413,6 +1747,26 @@ _DEVICELEASESERVICE = _descriptor.ServiceDescriptor(
     containing_service=None,
     input_type=_VALIDATEDEVICELEASEREQUEST,
     output_type=_VALIDATEDEVICELEASERESPONSE,
+    serialized_options=None,
+    create_key=_descriptor._internal_create_key,
+  ),
+  _descriptor.MethodDescriptor(
+    name='ActivateLease',
+    full_name='chromiumos.test.api.DeviceLeaseService.ActivateLease',
+    index=8,
+    containing_service=None,
+    input_type=_ACTIVATELEASEREQUEST,
+    output_type=_ACTIVATELEASERESPONSE,
+    serialized_options=None,
+    create_key=_descriptor._internal_create_key,
+  ),
+  _descriptor.MethodDescriptor(
+    name='BulkActivateLeases',
+    full_name='chromiumos.test.api.DeviceLeaseService.BulkActivateLeases',
+    index=9,
+    containing_service=None,
+    input_type=_BULKACTIVATELEASESREQUEST,
+    output_type=_BULKACTIVATELEASESRESPONSE,
     serialized_options=None,
     create_key=_descriptor._internal_create_key,
   ),
