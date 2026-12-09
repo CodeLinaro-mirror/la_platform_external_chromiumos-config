@@ -9,6 +9,7 @@ package chromiumos.test.api;
 option go_package = "go.chromium.org/chromiumos/config/go/test/api";
 
 import "chromiumos/test/api/provision.proto";
+import "chromiumos/test/api/firmware_provision.proto";
 import "chromiumos/test/api/test_suite.proto";
 import "chromiumos/test/api/test_case_metadata.proto";
 import "chromiumos/build/api/container_metadata.proto";
@@ -140,6 +141,40 @@ message SuiteRequest {
   bool ignore_variant_category = 11;
   // Skip provisioning if true.
   bool skip_provision = 12;
+  // Direct cros-fw-provision spec replacing firmware-filter. Presence
+  // enables cros-fw-provision (including when empty, which flashes
+  // OS-bundled pinned firmware); ignored when skip_provision is true.
+  FirmwareProvisionSpec firmware_provision = 13;
+}
+
+// FirmwareProvisionSpec configures direct cros-fw-provision execution
+// without firmware-filter. Presence of this message enables cros-fw-provision
+// on the primary DUT; leave unset when firmware provisioning is not requested
+// (ignored when skip_provision is true).
+message FirmwareProvisionSpec {
+  // Environment for cros-fw-provision container lookup (Firestore).
+  enum ContainerEnv {
+    CONTAINER_ENV_UNSPECIFIED = 0;
+    CONTAINER_ENV_PROD = 1;
+    CONTAINER_ENV_STAGING = 2;
+  }
+
+  // Firmware payloads and install options passed to cros-fw-provision.
+  // Omitted or empty install_metadata flashes OS-bundled pinned firmware;
+  // explicit payloads have no implicit ec_ro=main_ro or ec_rw=main_rw
+  // fallback. When install_metadata.os is UNKNOWN, CTPv2 populates it from
+  // the request OS type.
+  FirmwareProvisionInstallMetadata install_metadata = 1;
+  // Optional environment override for cros-fw-provision container selection
+  // only; does not override ProvisionStartupRequest.environment or the Spanner
+  // BadFirmwareRecords database. Defaults to the CTP execution environment
+  // when CONTAINER_ENV_UNSPECIFIED.
+  ContainerEnv container_env = 2;
+  // Optional tag override in
+  // us-docker.pkg.dev/cros-registry/test-services/cros-fw-provision:<tag>
+  // (takes precedence over container_env for image selection; ignored on
+  // partner runs).
+  string container_tag = 3;
 }
 
 message KeyValue {

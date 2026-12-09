@@ -47,6 +47,16 @@ message FirmwareProvisionInstallMetadata {
 
   // Leave the CSME unlocked after firmware provisioning.
   bool unlock_csme = 5;
+
+  // Allow flashing known-bad RO firmware versions (ap-ro, ec-ro) with a
+  // warning. Combined (OR) with the legacy -force-bad-ro CLI flag in
+  // cros-fw-provision (b/583831279).
+  bool force_bad_ro = 6;
+
+  // Allow flashing known-bad RW firmware versions (ap-rw, ec-rw) with a
+  // warning. Combined (OR) with the legacy -force-bad-rw CLI flag in
+  // cros-fw-provision (b/583831279).
+  bool force_bad_rw = 7;
 }
 
 message PDCFirmwareVersion {
