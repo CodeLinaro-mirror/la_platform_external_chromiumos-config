@@ -10,6 +10,7 @@ from collections.abc import Sequence
 import dataclasses
 import os
 import pathlib
+import shlex
 import subprocess
 from typing import Any
 
@@ -19,6 +20,7 @@ from presubmit.firmware import bad_firmware_models
 FORCE_BAD_FIRMWARE_FOOTER = "Force-Bad-Firmware"
 FORCE_BCS_PIN_FOOTER = "Force-Bcs-Pin"
 
+_BLOCKING_DOCS_URL = "go/cros-fw-blocking"
 _BCS_URI_PREFIXES = ("gs://chromeos-binaries/", "bcs://")
 
 # Local git cat-file reads local packfiles and completes in <1s; 5s bounds
@@ -100,6 +102,81 @@ def diff_pinned_slots(
     return tuple(changed_slots)
 
 
+def _format_fw_bugs_check_command(
+    pinned_slot: bad_firmware_models.PinnedSlot,
+    matched_target: str,
+    record: bad_firmware_models.BadFirmwareRecord,
+) -> str:
+    """Formats a copy-pasteable fw-bugs check command for a matched slot.
+
+    Args:
+        pinned_slot: Candidate PinnedSlot that matched record.
+        matched_target: Build target or model string that matched record.
+        record: Matched BadFirmwareRecord from Spanner.
+
+    Returns:
+        Shell-quoted fw-bugs check command reproducing the match.
+    """
+    command_parts: list[str] = ["fw-bugs", "check"]
+    platform_name = (
+        pinned_slot.platform.strip().removesuffix("-kernelnext").lower()
+        or record.platform.strip().lower()
+    )
+    if platform_name:
+        command_parts.extend(["-platform", platform_name])
+    target_name = matched_target.strip() or record.target.strip()
+    if target_name:
+        command_parts.extend(["-target", target_name])
+    slot_kind = pinned_slot.slot_kind.strip()
+    if slot_kind:
+        command_parts.extend(["-kind", slot_kind])
+    branch_name = pinned_slot.branch.strip() or record.branch.strip()
+    if branch_name:
+        command_parts.extend(["-branch", branch_name])
+    command_parts.extend(
+        ["-version", pinned_slot.firmware_version.format_text()]
+    )
+    return shlex.join(command_parts)
+
+
+def _format_slot_match_message(
+    pinned_slot: bad_firmware_models.PinnedSlot,
+    matched_target: str,
+    record: bad_firmware_models.BadFirmwareRecord,
+    is_blocked: bool,
+) -> str:
+    """Formats a presubmit error or warning message for a matched record.
+
+    Args:
+        pinned_slot: Candidate PinnedSlot that matched record.
+        matched_target: Build target or model string that matched record.
+        record: Matched BadFirmwareRecord from Spanner.
+        is_blocked: Whether the match is an unforced BLOCK error.
+
+    Returns:
+        Multi-line presubmit message with issue URL, check command, and docs.
+    """
+    location = (
+        f"{pinned_slot.platform}/{pinned_slot.model} "
+        f"in {pinned_slot.config_path.as_posix()}"
+    )
+    version_text = pinned_slot.firmware_version.format_text()
+    issue_url = (
+        f"https://issuetracker.google.com/issues/{record.primary_issue_id}"
+    )
+    check_command = _format_fw_bugs_check_command(
+        pinned_slot, matched_target, record
+    )
+    verb = "is blocked by" if is_blocked else "tracked in"
+    return (
+        f"Known-bad {pinned_slot.slot_kind} {version_text} ({location}) "
+        f"{verb} {issue_url} (#{record.regression_id}): "
+        f"{record.impact_summary}\n"
+        f"  Check: {check_command}\n"
+        f"  Docs: {_BLOCKING_DOCS_URL}"
+    )
+
+
 def evaluate_pinned_slots(
     pinned_slots: Sequence[bad_firmware_models.PinnedSlot],
     bad_records: Sequence[bad_firmware_models.BadFirmwareRecord],
@@ -124,10 +201,15 @@ def evaluate_pinned_slots(
     for pinned_slot in pinned_slots:
         candidate_targets = pinned_slot.targets or (pinned_slot.model,)
         for record in bad_records:
-            if not any(
-                record.matches_slot(pinned_slot, candidate_target)
-                for candidate_target in candidate_targets
-            ):
+            matched_target = next(
+                (
+                    candidate_target
+                    for candidate_target in candidate_targets
+                    if record.matches_slot(pinned_slot, candidate_target)
+                ),
+                None,
+            )
+            if matched_target is None:
                 continue
             hit_key = (
                 pinned_slot.model,
@@ -138,32 +220,23 @@ def evaluate_pinned_slots(
             if hit_key in seen_hit_keys:
                 continue
             seen_hit_keys.add(hit_key)
-            location = (
-                f"{pinned_slot.platform}/{pinned_slot.model} "
-                f"in {pinned_slot.config_path.as_posix()}"
-            )
-            version_text = pinned_slot.firmware_version.format_text()
             if (
                 record.enforcement == bad_firmware_models.ENFORCEMENT_BLOCK
                 and not force
             ):
                 blocked_messages.append(
-                    f"Known-bad {pinned_slot.slot_kind} {version_text} "
-                    f"({location}) is blocked by "
-                    "https://issuetracker.google.com/issues/"
-                    f"{record.primary_issue_id}: "
-                    f"{record.impact_summary}"
+                    _format_slot_match_message(
+                        pinned_slot, matched_target, record, is_blocked=True
+                    )
                 )
             elif record.enforcement in (
                 bad_firmware_models.ENFORCEMENT_BLOCK,
                 bad_firmware_models.ENFORCEMENT_WARN,
             ):
                 warning_messages.append(
-                    f"Known-bad {pinned_slot.slot_kind} {version_text} "
-                    f"({location}) tracked in "
-                    "https://issuetracker.google.com/issues/"
-                    f"{record.primary_issue_id}: "
-                    f"{record.impact_summary}"
+                    _format_slot_match_message(
+                        pinned_slot, matched_target, record, is_blocked=False
+                    )
                 )
 
     return PinCheckOutcome(

@@ -33,12 +33,21 @@ class _FakeOutputApi:
 
 
 def _make_slot(
-    slot_kind: str, patch: int, targets: tuple[str, ...] = ()
+    slot_kind: str,
+    patch: int,
+    targets: tuple[str, ...] = (),
+    branch: str = "",
 ) -> bad_firmware_models.PinnedSlot:
     """Constructs a test PinnedSlot for brya/aviko."""
     version = bad_firmware_models.FirmwareVersion(14505, 885, patch)
     return bad_firmware_models.PinnedSlot(
-        "aviko", "brya", slot_kind, version, pathlib.Path("a.txtpb"), targets
+        "aviko",
+        "brya",
+        slot_kind,
+        version,
+        pathlib.Path("a.txtpb"),
+        targets,
+        branch=branch,
     )
 
 
@@ -65,7 +74,12 @@ class BadFirmwareEvalTest(unittest.TestCase):
         self,
     ) -> None:
         """Verifies BLOCK and WARN formatting with force override."""
-        pinned_slot = _make_slot("ap-rw", 157, targets=("skolas", "aviko"))
+        pinned_slot = _make_slot(
+            "ap-rw",
+            157,
+            targets=("skolas", "aviko"),
+            branch="firmware-brya-14505.885.B",
+        )
         first_version = bad_firmware_models.FirmwareVersion(14505, 885, 0)
         last_version = bad_firmware_models.FirmwareVersion(14505, 885, 200)
         records = (
@@ -98,17 +112,59 @@ class BadFirmwareEvalTest(unittest.TestCase):
         )
         self.assertEqual(len(unforced.blocked_messages), 1)
         self.assertIn(
-            "https://issuetracker.google.com/issues/549841408",
+            "https://issuetracker.google.com/issues/549841408 (#1)",
             unforced.blocked_messages[0],
         )
+        self.assertIn(
+            "Check: fw-bugs check -platform brya -target skolas -kind ap-rw "
+            "-branch firmware-brya-14505.885.B -version 14505.885.157",
+            unforced.blocked_messages[0],
+        )
+        self.assertIn("Docs: go/cros-fw-blocking", unforced.blocked_messages[0])
         self.assertNotIn("Force-Bad-Firmware", unforced.blocked_messages[0])
         self.assertEqual(len(unforced.warning_messages), 1)
+        self.assertIn("(#2)", unforced.warning_messages[0])
+        self.assertIn(
+            "Check: fw-bugs check -platform brya -target skolas -kind ap-rw "
+            "-branch firmware-brya-14505.885.B -version 14505.885.157",
+            unforced.warning_messages[0],
+        )
+        self.assertIn("Docs: go/cros-fw-blocking", unforced.warning_messages[0])
+        self.assertNotIn("Force-Bad-Firmware", unforced.warning_messages[0])
 
         forced = bad_firmware_eval.evaluate_pinned_slots(
             (pinned_slot,), records, force=True
         )
         self.assertEqual(forced.blocked_messages, ())
         self.assertEqual(len(forced.warning_messages), 2)
+
+    def test_given_branchless_slot_when_record_has_branch_then_includes_branch(
+        self,
+    ) -> None:
+        """Verifies branchless slot uses matched record branch in check hint."""
+        pinned_slot = _make_slot(
+            "ec-ro", 157, targets=("hekla", "hekla_dantehorus")
+        )
+        record = bad_firmware_models.BadFirmwareRecord(
+            22,
+            593595941,
+            "RO EFS2 race",
+            "BLOCK",
+            "brya",
+            "hekla",
+            "ec-ro",
+            "firmware-brya-14505.885.B",
+            bad_firmware_models.FirmwareVersion(14505, 885, 0),
+        )
+        outcome = bad_firmware_eval.evaluate_pinned_slots(
+            (pinned_slot,), (record,), force=False
+        )
+        self.assertEqual(len(outcome.blocked_messages), 1)
+        self.assertIn(
+            "Check: fw-bugs check -platform brya -target hekla -kind ec-ro "
+            "-branch firmware-brya-14505.885.B -version 14505.885.157",
+            outcome.blocked_messages[0],
+        )
 
     @mock.patch.dict("os.environ", {"LUCI_CONTEXT": ""}, clear=False)
     def test_given_local_env_when_spanner_unavailable_then_returns_notify(
