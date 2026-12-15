@@ -75,6 +75,43 @@ class BadFirmwareModelsTest(unittest.TestCase):
         self.assertTrue(record.matches_slot(ap_slot, "aviko"))
         self.assertFalse(record.matches_slot(ec_slot, "aviko"))
 
+    def test_given_enforcement_levels_when_checked_then_follow_hierarchy(
+        self,
+    ) -> None:
+        """Verifies canonicalization and release predicates for all 5 levels."""
+        cases = (
+            ("BLOCK_FLASH", "BLOCK_FLASH", True, False),
+            (" block_flash ", "BLOCK_FLASH", True, False),
+            ("BLOCK_TEST", "BLOCK_TEST", True, False),
+            ("BLOCK", "BLOCK_TEST", True, False),
+            ("BLOCK_RELEASE", "BLOCK_RELEASE", True, False),
+            ("WARN_RELEASE", "WARN_RELEASE", False, True),
+            ("WARN", "WARN_RELEASE", False, True),
+            ("INFORM", "INFORM", False, False),
+            ("UNKNOWN", "UNKNOWN", False, False),
+        )
+        for (
+            raw_enforcement,
+            expected_canonical,
+            expected_blocks,
+            expected_warns,
+        ) in cases:
+            with self.subTest(raw_enforcement=raw_enforcement):
+                self.assertEqual(
+                    bad_firmware_models.canonicalize_enforcement(
+                        raw_enforcement
+                    ),
+                    expected_canonical,
+                )
+                self.assertEqual(
+                    bad_firmware_models.blocks_release(raw_enforcement),
+                    expected_blocks,
+                )
+                self.assertEqual(
+                    bad_firmware_models.warns_release(raw_enforcement),
+                    expected_warns,
+                )
+
 
 if __name__ == "__main__":
     unittest.main()

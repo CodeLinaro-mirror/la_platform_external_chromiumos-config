@@ -12,8 +12,35 @@ import re
 import types
 
 
+ENFORCEMENT_BLOCK_FLASH = "BLOCK_FLASH"
+ENFORCEMENT_BLOCK_TEST = "BLOCK_TEST"
+ENFORCEMENT_BLOCK_RELEASE = "BLOCK_RELEASE"
+ENFORCEMENT_WARN_RELEASE = "WARN_RELEASE"
+ENFORCEMENT_INFORM = "INFORM"
+
+# Legacy enforcement values preserved as aliases until existing Spanner rows are
+# migrated to the 5-level hierarchy.
 ENFORCEMENT_BLOCK = "BLOCK"
 ENFORCEMENT_WARN = "WARN"
+
+# Maps legacy 3-tier enforcement names to their canonical 5-level equivalents
+# so presubmits evaluate both pre- and post-migration Spanner rows uniformly.
+_CANONICAL_ENFORCEMENT_BY_ALIAS = types.MappingProxyType(
+    {
+        ENFORCEMENT_BLOCK: ENFORCEMENT_BLOCK_TEST,
+        ENFORCEMENT_WARN: ENFORCEMENT_WARN_RELEASE,
+    }
+)
+
+# Levels 1-3 block firmware releases and pinning CLs unless Force-Bad-Firmware
+# is explicitly added to the commit footer.
+_RELEASE_BLOCKING_ENFORCEMENTS = frozenset(
+    {
+        ENFORCEMENT_BLOCK_FLASH,
+        ENFORCEMENT_BLOCK_TEST,
+        ENFORCEMENT_BLOCK_RELEASE,
+    }
+)
 
 _SLOT_KIND_BY_ALIAS = types.MappingProxyType(
     {
@@ -92,7 +119,9 @@ class BadFirmwareRecord:  # pylint: disable=too-many-instance-attributes
         regression_id: Unique RegressionId in FirmwareRegressions.
         primary_issue_id: Buganizer issue ID tracking the regression.
         impact_summary: Concise description of the regression's impact.
-        enforcement: Enforcement policy ("INFORM", "WARN", or "BLOCK").
+        enforcement: Enforcement policy ("BLOCK_FLASH", "BLOCK_TEST",
+            "BLOCK_RELEASE", "WARN_RELEASE", "INFORM", or legacy "BLOCK"/
+            "WARN").
         platform: Lowercase board name, or empty wildcard.
         target: Lowercase target/model name, or empty wildcard.
         kind: Slot kind filter, or empty wildcard.
@@ -145,6 +174,46 @@ class BadFirmwareRecord:  # pylint: disable=too-many-instance-attributes
         if self.target and clean_target and self.target != clean_target:
             return False
         return _slot_matches(self.kind, pinned_slot.slot_kind)
+
+
+def canonicalize_enforcement(enforcement: str) -> str:
+    """Normalizes an enforcement policy string to its canonical 5-level name.
+
+    Args:
+        enforcement: Raw enforcement policy string from Spanner.
+
+    Returns:
+        Uppercased canonical level (mapping legacy BLOCK -> BLOCK_TEST and
+        WARN -> WARN_RELEASE), or the uppercased input if unrecognized.
+    """
+    normalized = enforcement.strip().upper()
+    return _CANONICAL_ENFORCEMENT_BY_ALIAS.get(normalized, normalized)
+
+
+def blocks_release(enforcement: str) -> bool:
+    """Returns True when enforcement blocks releasing and pinning CLs.
+
+    Args:
+        enforcement: Raw or canonical enforcement policy string.
+
+    Returns:
+        True for BLOCK_FLASH, BLOCK_TEST, BLOCK_RELEASE, and legacy BLOCK.
+    """
+    return (
+        canonicalize_enforcement(enforcement) in _RELEASE_BLOCKING_ENFORCEMENTS
+    )
+
+
+def warns_release(enforcement: str) -> bool:
+    """Returns True when enforcement emits a non-blocking release warning.
+
+    Args:
+        enforcement: Raw or canonical enforcement policy string.
+
+    Returns:
+        True for WARN_RELEASE and legacy WARN.
+    """
+    return canonicalize_enforcement(enforcement) == ENFORCEMENT_WARN_RELEASE
 
 
 def _canonicalize_branch(branch: str) -> str:

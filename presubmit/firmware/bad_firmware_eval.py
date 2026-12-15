@@ -33,8 +33,8 @@ class PinCheckOutcome:
     """Formatted presubmit error and warning messages for pinned slots.
 
     Attributes:
-        blocked_messages: Error strings for unforced BLOCK matches.
-        warning_messages: Warning strings for WARN and forced BLOCK matches.
+        blocked_messages: Error strings for unforced release-blocking matches.
+        warning_messages: Warning strings for WARN_RELEASE and forced matches.
     """
 
     blocked_messages: tuple[str, ...] = ()
@@ -151,7 +151,7 @@ def _format_slot_match_message(
         pinned_slot: Candidate PinnedSlot that matched record.
         matched_target: Build target or model string that matched record.
         record: Matched BadFirmwareRecord from Spanner.
-        is_blocked: Whether the match is an unforced BLOCK error.
+        is_blocked: Whether the match is an unforced release-blocking error.
 
     Returns:
         Multi-line presubmit message with issue URL, check command, and docs.
@@ -167,10 +167,14 @@ def _format_slot_match_message(
     check_command = _format_fw_bugs_check_command(
         pinned_slot, matched_target, record
     )
+    canonical_enforcement = bad_firmware_models.canonicalize_enforcement(
+        record.enforcement
+    )
     verb = "is blocked by" if is_blocked else "tracked in"
     return (
         f"Known-bad {pinned_slot.slot_kind} {version_text} ({location}) "
-        f"{verb} {issue_url} (#{record.regression_id}): "
+        f"{verb} {issue_url} (#{record.regression_id}, "
+        f"{canonical_enforcement}): "
         f"{record.impact_summary}\n"
         f"  Check: {check_command}\n"
         f"  Docs: {_BLOCKING_DOCS_URL}"
@@ -187,7 +191,7 @@ def evaluate_pinned_slots(
     Args:
         pinned_slots: Added or modified PinnedSlot entries in the change.
         bad_records: BadFirmwareRecord rows fetched from Spanner.
-        force: When True, downgrades BLOCK matches to warnings.
+        force: When True, downgrades release-blocking matches to warnings.
 
     Returns:
         PinCheckOutcome containing formatted error and warning messages.
@@ -220,19 +224,26 @@ def evaluate_pinned_slots(
             if hit_key in seen_hit_keys:
                 continue
             seen_hit_keys.add(hit_key)
-            if (
-                record.enforcement == bad_firmware_models.ENFORCEMENT_BLOCK
-                and not force
-            ):
-                blocked_messages.append(
-                    _format_slot_match_message(
-                        pinned_slot, matched_target, record, is_blocked=True
+            if bad_firmware_models.blocks_release(record.enforcement):
+                if force:
+                    warning_messages.append(
+                        _format_slot_match_message(
+                            pinned_slot,
+                            matched_target,
+                            record,
+                            is_blocked=False,
+                        )
                     )
-                )
-            elif record.enforcement in (
-                bad_firmware_models.ENFORCEMENT_BLOCK,
-                bad_firmware_models.ENFORCEMENT_WARN,
-            ):
+                else:
+                    blocked_messages.append(
+                        _format_slot_match_message(
+                            pinned_slot,
+                            matched_target,
+                            record,
+                            is_blocked=True,
+                        )
+                    )
+            elif bad_firmware_models.warns_release(record.enforcement):
                 warning_messages.append(
                     _format_slot_match_message(
                         pinned_slot, matched_target, record, is_blocked=False

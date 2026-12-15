@@ -112,7 +112,7 @@ class BadFirmwareEvalTest(unittest.TestCase):
         )
         self.assertEqual(len(unforced.blocked_messages), 1)
         self.assertIn(
-            "https://issuetracker.google.com/issues/549841408 (#1)",
+            "https://issuetracker.google.com/issues/549841408 (#1, BLOCK_TEST)",
             unforced.blocked_messages[0],
         )
         self.assertIn(
@@ -123,7 +123,7 @@ class BadFirmwareEvalTest(unittest.TestCase):
         self.assertIn("Docs: go/cros-fw-blocking", unforced.blocked_messages[0])
         self.assertNotIn("Force-Bad-Firmware", unforced.blocked_messages[0])
         self.assertEqual(len(unforced.warning_messages), 1)
-        self.assertIn("(#2)", unforced.warning_messages[0])
+        self.assertIn("(#2, WARN_RELEASE)", unforced.warning_messages[0])
         self.assertIn(
             "Check: fw-bugs check -platform brya -target skolas -kind ap-rw "
             "-branch firmware-brya-14505.885.B -version 14505.885.157",
@@ -137,6 +137,69 @@ class BadFirmwareEvalTest(unittest.TestCase):
         )
         self.assertEqual(forced.blocked_messages, ())
         self.assertEqual(len(forced.warning_messages), 2)
+
+    def test_given_five_level_enforcements_when_evaluated_then_gates_pins(
+        self,
+    ) -> None:
+        """Verifies all 5 enforcement levels across unforced and forced runs."""
+        pinned_slot = _make_slot(
+            "ap-rw",
+            157,
+            targets=("skolas",),
+            branch="firmware-brya-14505.885.B",
+        )
+        first_version = bad_firmware_models.FirmwareVersion(14505, 885, 0)
+        level_specs = (
+            (
+                10,
+                595740210,
+                "Bricks",
+                bad_firmware_models.ENFORCEMENT_BLOCK_FLASH,
+            ),
+            (11, 595740211, "Hang", bad_firmware_models.ENFORCEMENT_BLOCK_TEST),
+            (
+                12,
+                595740212,
+                "Unlock",
+                bad_firmware_models.ENFORCEMENT_BLOCK_RELEASE,
+            ),
+            (
+                13,
+                595740213,
+                "Glitch",
+                bad_firmware_models.ENFORCEMENT_WARN_RELEASE,
+            ),
+            (14, 595740214, "Info", bad_firmware_models.ENFORCEMENT_INFORM),
+        )
+        records = tuple(
+            bad_firmware_models.BadFirmwareRecord(
+                regression_id,
+                issue_id,
+                summary,
+                enforcement,
+                "brya",
+                "skolas",
+                "ap-rw",
+                "",
+                first_version,
+            )
+            for regression_id, issue_id, summary, enforcement in level_specs
+        )
+        unforced = bad_firmware_eval.evaluate_pinned_slots(
+            (pinned_slot,), records, force=False
+        )
+        self.assertEqual(len(unforced.blocked_messages), 3)
+        self.assertIn("(#10, BLOCK_FLASH)", unforced.blocked_messages[0])
+        self.assertIn("(#11, BLOCK_TEST)", unforced.blocked_messages[1])
+        self.assertIn("(#12, BLOCK_RELEASE)", unforced.blocked_messages[2])
+        self.assertEqual(len(unforced.warning_messages), 1)
+        self.assertIn("(#13, WARN_RELEASE)", unforced.warning_messages[0])
+
+        forced = bad_firmware_eval.evaluate_pinned_slots(
+            (pinned_slot,), records, force=True
+        )
+        self.assertEqual(forced.blocked_messages, ())
+        self.assertEqual(len(forced.warning_messages), 4)
 
     def test_given_branchless_slot_when_record_has_branch_then_includes_branch(
         self,
