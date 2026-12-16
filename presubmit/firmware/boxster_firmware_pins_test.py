@@ -14,6 +14,7 @@ import unittest
 from unittest import mock
 
 from presubmit.firmware import bad_firmware_eval
+from presubmit.firmware import bad_firmware_gerrit
 from presubmit.firmware import bad_firmware_models
 from presubmit.firmware import bad_firmware_spanner
 from presubmit.firmware import boxster_firmware_pins
@@ -51,6 +52,7 @@ class FakeInputApi:
         repo_root: pathlib.Path,
         local_paths: tuple[str, ...],
         footers_by_key: dict[str, list[str]] | None = None,
+        is_committing: bool = True,
     ) -> None:
         """Initializes the instance."""
         self._repo_root = repo_root
@@ -58,6 +60,7 @@ class FakeInputApi:
             FakeAffectedFile(local_path) for local_path in local_paths
         )
         self.change = FakeChange(footers_by_key or {})
+        self.is_committing = is_committing
 
     def AffectedFiles(  # pylint: disable=invalid-name
         self, include_deletes: bool = True
@@ -142,16 +145,27 @@ _IMPLICIT_BCS_BOXSTER_DOC = {
 class BoxsterFirmwarePinsTest(unittest.TestCase):
     """Tests Boxster config parsing and presubmit BLOCK/force handling."""
 
-    @mock.patch.object(
-        bad_firmware_spanner, "query_bad_firmware_records", autospec=True
-    )
-    @mock.patch.object(bad_firmware_eval, "read_git_base_file", autospec=True)
-    def test_given_bad_boxster_pin_when_checked_then_blocks_until_forced(
+    def test_given_bad_boxster_pin_when_checked_then_requires_override_label(
         self,
-        mock_read_base: mock.MagicMock,
-        mock_query_records: mock.MagicMock,
     ) -> None:
-        """Verifies bad Boxster pin blocks until Force-Bad-Firmware is set."""
+        """Verifies BLOCK warns on upload and needs Gerrit label on CQ."""
+        mock_read_base = self.enterContext(
+            mock.patch.object(
+                bad_firmware_eval, "read_git_base_file", autospec=True
+            )
+        )
+        mock_query_records = self.enterContext(
+            mock.patch.object(
+                bad_firmware_spanner,
+                "query_bad_firmware_records",
+                autospec=True,
+            )
+        )
+        mock_check_label = self.enterContext(
+            mock.patch.object(
+                bad_firmware_gerrit, "check_override_label", autospec=True
+            )
+        )
         mock_read_base.return_value = json.dumps({"softwareConfigs": []})
         mock_query_records.return_value = (
             bad_firmware_models.BadFirmwareRecord(
@@ -166,31 +180,56 @@ class BoxsterFirmwarePinsTest(unittest.TestCase):
                 first_version=bad_firmware_models.FirmwareVersion(0, 0, 0),
             ),
         )
+        mock_check_label.return_value = bad_firmware_gerrit.OverrideLabelCheck(
+            approved=False
+        )
         with tempfile.TemporaryDirectory() as temp_dir:
             repo_root = pathlib.Path(temp_dir) / "nissa" / "trulo"
             (repo_root / "generated").mkdir(parents=True)
             (repo_root / "generated" / "config.jsonproto").write_text(
                 json.dumps(_TRULO_BOXSTER_DOC), encoding="utf-8"
             )
-            unforced_results = (
+            upload_results = (
                 boxster_firmware_pins.check_boxster_pinned_firmware(
-                    FakeInputApi(repo_root, ("generated/config.jsonproto",)),
+                    FakeInputApi(
+                        repo_root,
+                        ("generated/config.jsonproto",),
+                        is_committing=False,
+                    ),
                     FakeOutputApi(),
                 )
             )
-            self.assertEqual(unforced_results[0][0], "ERROR")
+            self.assertEqual(upload_results[0][0], "WARN")
+            mock_check_label.assert_not_called()
 
-            forced_results = (
+            # Force-Bad-Firmware footer alone does not bypass BLOCK on CQ.
+            footer_results = (
                 boxster_firmware_pins.check_boxster_pinned_firmware(
                     FakeInputApi(
                         repo_root,
                         ("generated/config.jsonproto",),
                         {"Force-Bad-Firmware": ["Emergency rollback"]},
+                        is_committing=True,
                     ),
                     FakeOutputApi(),
                 )
             )
-            self.assertEqual(forced_results[0][0], "WARN")
+            self.assertEqual(footer_results[0][0], "ERROR")
+
+            mock_check_label.return_value = (
+                bad_firmware_gerrit.OverrideLabelCheck(approved=True)
+            )
+            overridden_results = (
+                boxster_firmware_pins.check_boxster_pinned_firmware(
+                    FakeInputApi(
+                        repo_root,
+                        ("generated/config.jsonproto",),
+                        is_committing=True,
+                    ),
+                    FakeOutputApi(),
+                )
+            )
+            self.assertEqual(overridden_results[0][0], "WARN")
 
     @mock.patch.object(
         bad_firmware_spanner, "query_bad_firmware_records", autospec=True

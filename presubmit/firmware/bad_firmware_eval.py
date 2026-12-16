@@ -11,9 +11,10 @@ import dataclasses
 import os
 import pathlib
 import shlex
-import subprocess
 from typing import Any
 
+from presubmit.firmware import bad_firmware_gerrit
+from presubmit.firmware import bad_firmware_git
 from presubmit.firmware import bad_firmware_models
 
 
@@ -23,18 +24,16 @@ FORCE_BCS_PIN_FOOTER = "Force-Bcs-Pin"
 _BLOCKING_DOCS_URL = "go/cros-fw-blocking"
 _BCS_URI_PREFIXES = ("gs://chromeos-binaries/", "bcs://")
 
-# Local git cat-file reads local packfiles and completes in <1s; 5s bounds
-# stalled filesystem reads without slowing uploads.
-_GIT_READ_TIMEOUT_SECONDS = 5
-
 
 @dataclasses.dataclass(frozen=True)
 class PinCheckOutcome:
     """Formatted presubmit error and warning messages for pinned slots.
 
     Attributes:
-        blocked_messages: Error strings for unforced release-blocking matches.
-        warning_messages: Warning strings for WARN_RELEASE and forced matches.
+        blocked_messages: Error strings for unforced BLOCK_* (on CQ) and
+            unforced WARN_RELEASE matches.
+        warning_messages: Warning strings for overridden matches and upload-only
+            BLOCK_* notices.
     """
 
     blocked_messages: tuple[str, ...] = ()
@@ -144,6 +143,7 @@ def _format_slot_match_message(
     matched_target: str,
     record: bad_firmware_models.BadFirmwareRecord,
     is_blocked: bool,
+    action_hint: str = "",
 ) -> str:
     """Formats a presubmit error or warning message for a matched record.
 
@@ -151,7 +151,8 @@ def _format_slot_match_message(
         pinned_slot: Candidate PinnedSlot that matched record.
         matched_target: Build target or model string that matched record.
         record: Matched BadFirmwareRecord from Spanner.
-        is_blocked: Whether the match is an unforced release-blocking error.
+        is_blocked: Whether the match is an unforced presubmit error.
+        action_hint: Optional guidance line describing override requirements.
 
     Returns:
         Multi-line presubmit message with issue URL, check command, and docs.
@@ -171,27 +172,140 @@ def _format_slot_match_message(
         record.enforcement
     )
     verb = "is blocked by" if is_blocked else "tracked in"
-    return (
+    lines = [
         f"Known-bad {pinned_slot.slot_kind} {version_text} ({location}) "
         f"{verb} {issue_url} (#{record.regression_id}, "
-        f"{canonical_enforcement}): "
-        f"{record.impact_summary}\n"
-        f"  Check: {check_command}\n"
-        f"  Docs: {_BLOCKING_DOCS_URL}"
-    )
+        f"{canonical_enforcement}): {record.impact_summary}",
+        f"  Check: {check_command}",
+    ]
+    if action_hint:
+        lines.append(f"  {action_hint}")
+    lines.append(f"  Docs: {_BLOCKING_DOCS_URL}")
+    return "\n".join(lines)
+
+
+@dataclasses.dataclass(frozen=True)
+class _SlotMatchMessages:
+    """Presubmit messages for a single matched BadFirmwareRecord.
+
+    Attributes:
+        blocked_message: Formatted presubmit error text, or None if not blocked.
+        warning_message: Formatted presubmit warning text, or None if silent.
+    """
+
+    blocked_message: str | None = None
+    warning_message: str | None = None
+
+
+@dataclasses.dataclass(frozen=True)
+class _EvaluationPolicy:
+    """Override and execution-mode flags governing slot evaluation.
+
+    Attributes:
+        force_warn_release: Whether Force-Bad-Firmware: <reason> is present.
+        override_block_release: Whether Firmware-Block-Override+1 is present.
+        is_committing: True on CQ/commit checks, False on local upload checks.
+    """
+
+    force_warn_release: bool = False
+    override_block_release: bool = False
+    is_committing: bool = True
+
+
+def _classify_matched_record(
+    pinned_slot: bad_firmware_models.PinnedSlot,
+    matched_target: str,
+    record: bad_firmware_models.BadFirmwareRecord,
+    policy: _EvaluationPolicy,
+) -> _SlotMatchMessages:
+    """Classifies one matched record into a blocked or warning message.
+
+    Args:
+        pinned_slot: Candidate PinnedSlot that matched record.
+        matched_target: Build target or model string that matched record.
+        record: Matched BadFirmwareRecord from Spanner.
+        policy: Override and commit-mode policy for the presubmit run.
+
+    Returns:
+        _SlotMatchMessages with at most one message populated.
+    """
+    override_label = bad_firmware_gerrit.OVERRIDE_LABEL
+    if bad_firmware_models.blocks_release(record.enforcement):
+        if policy.override_block_release:
+            return _SlotMatchMessages(
+                warning_message=_format_slot_match_message(
+                    pinned_slot, matched_target, record, is_blocked=False
+                )
+            )
+        if not policy.is_committing:
+            return _SlotMatchMessages(
+                warning_message=_format_slot_match_message(
+                    pinned_slot,
+                    matched_target,
+                    record,
+                    is_blocked=False,
+                    action_hint=(
+                        "Note: Upload allowed for review; CQ will fail unless "
+                        f"a firmware manager votes {override_label}+1 on Gerrit"
+                    ),
+                )
+            )
+        return _SlotMatchMessages(
+            blocked_message=_format_slot_match_message(
+                pinned_slot,
+                matched_target,
+                record,
+                is_blocked=True,
+                action_hint=(
+                    f"Override: Requires {override_label}+1 from a firmware "
+                    "manager on Gerrit"
+                ),
+            )
+        )
+    if bad_firmware_models.warns_release(record.enforcement):
+        if policy.force_warn_release or policy.override_block_release:
+            return _SlotMatchMessages(
+                warning_message=_format_slot_match_message(
+                    pinned_slot, matched_target, record, is_blocked=False
+                )
+            )
+        return _SlotMatchMessages(
+            blocked_message=_format_slot_match_message(
+                pinned_slot,
+                matched_target,
+                record,
+                is_blocked=True,
+                action_hint=(
+                    f"Override: Add '{FORCE_BAD_FIRMWARE_FOOTER}: <reason>' "
+                    "to the CL description (a tracking bug will still be filed "
+                    "if shipped)"
+                ),
+            )
+        )
+    return _SlotMatchMessages()
 
 
 def evaluate_pinned_slots(
     pinned_slots: Sequence[bad_firmware_models.PinnedSlot],
     bad_records: Sequence[bad_firmware_models.BadFirmwareRecord],
-    force: bool = False,
+    force_warn_release: bool = False,
+    override_block_release: bool = False,
+    is_committing: bool = True,
 ) -> PinCheckOutcome:
     """Evaluates pinned firmware slots against BadFirmwareRecords.
 
     Args:
         pinned_slots: Added or modified PinnedSlot entries in the change.
         bad_records: BadFirmwareRecord rows fetched from Spanner.
-        force: When True, downgrades release-blocking matches to warnings.
+        force_warn_release: When True (Force-Bad-Firmware footer present),
+            downgrades WARN_RELEASE matches to warnings. Does not override
+            BLOCK_FLASH, BLOCK_TEST, or BLOCK_RELEASE.
+        override_block_release: When True (Firmware-Block-Override+1 on
+            Gerrit), downgrades BLOCK_FLASH, BLOCK_TEST, BLOCK_RELEASE, and
+            WARN_RELEASE matches to warnings.
+        is_committing: When False (local upload), downgrades unforced BLOCK_*
+            matches to upload warnings so the CL can be uploaded for manager
+            Firmware-Block-Override+1 approval; CQ (is_committing=True) fails.
 
     Returns:
         PinCheckOutcome containing formatted error and warning messages.
@@ -202,6 +316,11 @@ def evaluate_pinned_slots(
         tuple[str, str, bad_firmware_models.FirmwareVersion, int]
     ] = set()
 
+    policy = _EvaluationPolicy(
+        force_warn_release=force_warn_release,
+        override_block_release=override_block_release,
+        is_committing=is_committing,
+    )
     for pinned_slot in pinned_slots:
         candidate_targets = pinned_slot.targets or (pinned_slot.model,)
         for record in bad_records:
@@ -224,31 +343,16 @@ def evaluate_pinned_slots(
             if hit_key in seen_hit_keys:
                 continue
             seen_hit_keys.add(hit_key)
-            if bad_firmware_models.blocks_release(record.enforcement):
-                if force:
-                    warning_messages.append(
-                        _format_slot_match_message(
-                            pinned_slot,
-                            matched_target,
-                            record,
-                            is_blocked=False,
-                        )
-                    )
-                else:
-                    blocked_messages.append(
-                        _format_slot_match_message(
-                            pinned_slot,
-                            matched_target,
-                            record,
-                            is_blocked=True,
-                        )
-                    )
-            elif bad_firmware_models.warns_release(record.enforcement):
-                warning_messages.append(
-                    _format_slot_match_message(
-                        pinned_slot, matched_target, record, is_blocked=False
-                    )
-                )
+            classified = _classify_matched_record(
+                pinned_slot=pinned_slot,
+                matched_target=matched_target,
+                record=record,
+                policy=policy,
+            )
+            if classified.blocked_message is not None:
+                blocked_messages.append(classified.blocked_message)
+            elif classified.warning_message is not None:
+                warning_messages.append(classified.warning_message)
 
     return PinCheckOutcome(
         blocked_messages=tuple(blocked_messages),
@@ -321,58 +425,81 @@ def evaluate_bcs_pins(
     )
 
 
-def has_commit_footer(input_api: Any, footer_name: str) -> bool:
-    """Returns True when commit description carries footer_name."""
+def has_commit_footer(
+    input_api: Any,
+    footer_name: str,
+    repo_root: pathlib.Path | None = None,
+) -> bool:
+    """Returns True when commit description carries a non-empty footer_name.
+
+    Checks depot_tools GitFootersFromDescription() first, then falls back to
+    inspecting per-commit trailers across <base>..HEAD in repo_root. This
+    supports Boxster CQ (local_manifest_presubmit omits --description) and
+    stacked CLs (where git_footers only parses the oldest commit).
+
+    Args:
+        input_api: depot_tools InputApi exposing commit footers.
+        footer_name: Case-insensitive commit footer key.
+        repo_root: Optional git repository root for per-commit git log lookup.
+
+    Returns:
+        True when at least one non-empty footer_name value is present.
+    """
     footers_by_key = input_api.change.GitFootersFromDescription()
+    for key, values in footers_by_key.items():
+        if key.lower() == footer_name.lower() and any(
+            str(value).strip() for value in (values or ())
+        ):
+            return True
+    if repo_root is None:
+        return False
+    commit_messages = bad_firmware_git.read_commit_messages_since_base(
+        repo_root
+    )
+    if not commit_messages:
+        return False
     return any(
-        key.lower() == footer_name.lower() and values
-        for key, values in footers_by_key.items()
+        bad_firmware_git.extract_commit_footer_values(message, footer_name)
+        for message in commit_messages
     )
 
 
-def has_force_bad_firmware_footer(input_api: Any) -> bool:
-    """Returns True when commit description carries Force-Bad-Firmware."""
-    return has_commit_footer(input_api, FORCE_BAD_FIRMWARE_FOOTER)
+def has_force_bad_firmware_footer(
+    input_api: Any, repo_root: pathlib.Path | None = None
+) -> bool:
+    """Returns True when commit carries a non-empty Force-Bad-Firmware footer.
 
+    Args:
+        input_api: depot_tools InputApi exposing commit footers.
+        repo_root: Optional git repository root for per-commit git log lookup.
 
-def _resolve_git_base_revision(repo_root: pathlib.Path) -> str:
-    """Returns merge-base with the upstream branch, or HEAD~1 fallback."""
-    try:
-        completed = subprocess.run(
-            ["git", "merge-base", "HEAD", "@{u}"],
-            cwd=repo_root,
-            check=True,
-            capture_output=True,
-            text=True,
-            timeout=_GIT_READ_TIMEOUT_SECONDS,
-        )
-    except (OSError, subprocess.SubprocessError):
-        return "HEAD~1"
-    return completed.stdout.strip() or "HEAD~1"
+    Returns:
+        True when Force-Bad-Firmware: <reason> is present.
+    """
+    return has_commit_footer(
+        input_api, FORCE_BAD_FIRMWARE_FOOTER, repo_root=repo_root
+    )
 
 
 def read_git_base_file(
     repo_root: pathlib.Path, relative_path: pathlib.Path
 ) -> str | None:
-    """Reads <base>:<relative_path> text, or returns None when absent."""
-    base_revision = _resolve_git_base_revision(repo_root)
-    try:
-        completed = subprocess.run(
-            [
-                "git",
-                "cat-file",
-                "blob",
-                f"{base_revision}:{relative_path.as_posix()}",
-            ],
-            cwd=repo_root,
-            check=True,
-            capture_output=True,
-            text=True,
-            timeout=_GIT_READ_TIMEOUT_SECONDS,
-        )
-    except (OSError, subprocess.SubprocessError):
-        return None
-    return completed.stdout
+    """Reads <base>:<relative_path> text, or returns None when absent.
+
+    Args:
+        repo_root: Root directory of the git repository.
+        relative_path: Repository-relative path of the file to read.
+
+    Returns:
+        File text at the merge-base commit, or None if the file or git history
+        is unavailable.
+    """
+    base_revision = bad_firmware_git.resolve_git_base_revision(repo_root)
+    return bad_firmware_git.run_git_stdout(
+        repo_root,
+        ("cat-file", "blob", f"{base_revision}:{relative_path.as_posix()}"),
+        strip=False,
+    )
 
 
 def format_outcome_results(
@@ -387,6 +514,70 @@ def format_outcome_results(
         output_api.PresubmitPromptWarning(message)
         for message in outcome.warning_messages
     )
+    return results
+
+
+def evaluate_pins_with_overrides(
+    input_api: Any,
+    output_api: Any,
+    repo_root: pathlib.Path,
+    changed_slots: Sequence[bad_firmware_models.PinnedSlot],
+    bad_records: Sequence[bad_firmware_models.BadFirmwareRecord],
+) -> list[Any]:
+    """Evaluates changed pins with lazy Gerrit override label lookup.
+
+    Queries Gerrit for Firmware-Block-Override+1 only on commit/CQ runs that
+    otherwise have unforced bad-firmware matches so clean CLs incur zero
+    Gerrit RPCs.
+
+    Args:
+        input_api: depot_tools InputApi for the change.
+        output_api: depot_tools OutputApi for building presubmit results.
+        repo_root: Root directory of the git repository being checked.
+        changed_slots: Added or modified PinnedSlot entries in the change.
+        bad_records: BadFirmwareRecord rows fetched from Spanner.
+
+    Returns:
+        List of depot_tools PresubmitError / PresubmitPromptWarning results.
+    """
+    is_committing = bool(getattr(input_api, "is_committing", True))
+    force_warn_release = has_force_bad_firmware_footer(
+        input_api, repo_root=repo_root
+    )
+    initial_outcome = evaluate_pinned_slots(
+        changed_slots,
+        bad_records,
+        force_warn_release=force_warn_release,
+        override_block_release=False,
+        is_committing=is_committing,
+    )
+    if not is_committing or not initial_outcome.blocked_messages:
+        return format_outcome_results(output_api, initial_outcome)
+
+    override_check = bad_firmware_gerrit.check_override_label(
+        input_api, repo_root
+    )
+    if override_check.approved:
+        overridden_outcome = evaluate_pinned_slots(
+            changed_slots,
+            bad_records,
+            force_warn_release=force_warn_release,
+            override_block_release=True,
+            is_committing=is_committing,
+        )
+        return format_outcome_results(output_api, overridden_outcome)
+
+    results = format_outcome_results(output_api, initial_outcome)
+    if override_check.error_message:
+        diagnostic = (
+            "Unable to verify Gerrit "
+            f"{bad_firmware_gerrit.OVERRIDE_LABEL} label: "
+            f"{override_check.error_message}"
+        )
+        if os.environ.get("LUCI_CONTEXT"):
+            results.append(output_api.PresubmitError(diagnostic))
+        else:
+            results.append(output_api.PresubmitNotifyResult(diagnostic))
     return results
 
 

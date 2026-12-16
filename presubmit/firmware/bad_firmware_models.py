@@ -32,8 +32,8 @@ _CANONICAL_ENFORCEMENT_BY_ALIAS = types.MappingProxyType(
     }
 )
 
-# Levels 1-3 block firmware releases and pinning CLs unless Force-Bad-Firmware
-# is explicitly added to the commit footer.
+# Levels 1-3 block firmware releases and pinning CLs on CQ unless a firmware
+# manager votes Firmware-Block-Override+1 on Gerrit.
 _RELEASE_BLOCKING_ENFORCEMENTS = frozenset(
     {
         ENFORCEMENT_BLOCK_FLASH,
@@ -205,7 +205,7 @@ def blocks_release(enforcement: str) -> bool:
 
 
 def warns_release(enforcement: str) -> bool:
-    """Returns True when enforcement emits a non-blocking release warning.
+    """Returns True when enforcement requires Force-Bad-Firmware on pin CLs.
 
     Args:
         enforcement: Raw or canonical enforcement policy string.

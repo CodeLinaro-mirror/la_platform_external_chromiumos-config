@@ -12,6 +12,7 @@ import unittest
 from unittest import mock
 
 from presubmit.firmware import bad_firmware_eval
+from presubmit.firmware import bad_firmware_gerrit
 from presubmit.firmware import bad_firmware_models
 from presubmit.firmware import bad_firmware_spanner
 from presubmit.firmware import boxster_firmware_pins_test
@@ -21,31 +22,30 @@ from presubmit.firmware import firmware_config_pins
 class FirmwareConfigPinsTest(unittest.TestCase):
     """Tests firmware-config .txtpb presubmit BLOCK and force override."""
 
-    @mock.patch.object(
-        bad_firmware_spanner, "query_bad_firmware_records", autospec=True
-    )
-    @mock.patch.object(bad_firmware_eval, "read_git_base_file", autospec=True)
-    def test_given_bad_txtpb_pin_when_checked_then_blocks_until_forced(
+    def test_given_bad_txtpb_pin_when_checked_then_enforces_tier_overrides(
         self,
-        mock_read_base: mock.MagicMock,
-        mock_query_records: mock.MagicMock,
     ) -> None:
-        """Verifies bad .txtpb pin blocks until Force-Bad-Firmware is set."""
+        """Verifies BLOCK needs Gerrit label and WARN_RELEASE needs footer."""
+        mock_read_base = self.enterContext(
+            mock.patch.object(
+                bad_firmware_eval, "read_git_base_file", autospec=True
+            )
+        )
+        mock_query_records = self.enterContext(
+            mock.patch.object(
+                bad_firmware_spanner,
+                "query_bad_firmware_records",
+                autospec=True,
+            )
+        )
+        mock_check_label = self.enterContext(
+            mock.patch.object(
+                bad_firmware_gerrit, "check_override_label", autospec=True
+            )
+        )
         mock_read_base.return_value = ""
-        mock_query_records.return_value = (
-            bad_firmware_models.BadFirmwareRecord(
-                regression_id=1,
-                primary_issue_id=549841408,
-                impact_summary="Broken PDC update",
-                enforcement="BLOCK",
-                platform="brya",
-                target="skolas",
-                kind="ap-rw",
-                branch="",
-                first_version=bad_firmware_models.FirmwareVersion(
-                    14505, 885, 0
-                ),
-            ),
+        mock_check_label.return_value = bad_firmware_gerrit.OverrideLabelCheck(
+            approved=False
         )
         with tempfile.TemporaryDirectory() as temp_dir:
             repo_root = pathlib.Path(temp_dir)
@@ -58,23 +58,77 @@ class FirmwareConfigPinsTest(unittest.TestCase):
                 'skolas.14505.885.157.tar.bz2" } }\n',
                 encoding="utf-8",
             )
-            unforced_results = firmware_config_pins.check_firmware_config_pins(
+            mock_query_records.return_value = (
+                bad_firmware_models.BadFirmwareRecord(
+                    regression_id=1,
+                    primary_issue_id=549841408,
+                    impact_summary="Broken PDC update",
+                    enforcement=bad_firmware_models.ENFORCEMENT_WARN_RELEASE,
+                    platform="brya",
+                    target="skolas",
+                    kind="ap-rw",
+                    branch="",
+                    first_version=bad_firmware_models.FirmwareVersion(
+                        14505, 885, 0
+                    ),
+                ),
+            )
+            unforced_warn = firmware_config_pins.check_firmware_config_pins(
                 boxster_firmware_pins_test.FakeInputApi(
-                    repo_root, ("brya/aviko.txtpb",)
+                    repo_root, ("brya/aviko.txtpb",), is_committing=False
                 ),
                 boxster_firmware_pins_test.FakeOutputApi(),
             )
-            self.assertEqual(unforced_results[0][0], "ERROR")
+            self.assertEqual(unforced_warn[0][0], "ERROR")
 
-            forced_results = firmware_config_pins.check_firmware_config_pins(
+            forced_warn = firmware_config_pins.check_firmware_config_pins(
                 boxster_firmware_pins_test.FakeInputApi(
                     repo_root,
                     ("brya/aviko.txtpb",),
                     {"Force-Bad-Firmware": ["Rollback"]},
+                    is_committing=True,
                 ),
                 boxster_firmware_pins_test.FakeOutputApi(),
             )
-            self.assertEqual(forced_results[0][0], "WARN")
+            self.assertEqual(forced_warn[0][0], "WARN")
+            mock_check_label.assert_not_called()
+
+            mock_query_records.return_value = (
+                bad_firmware_models.BadFirmwareRecord(
+                    regression_id=2,
+                    primary_issue_id=595740219,
+                    impact_summary="Unlocked bringup",
+                    enforcement=bad_firmware_models.ENFORCEMENT_BLOCK_RELEASE,
+                    platform="brya",
+                    target="skolas",
+                    kind="ap-rw",
+                    branch="",
+                    first_version=bad_firmware_models.FirmwareVersion(
+                        14505, 885, 0
+                    ),
+                ),
+            )
+            unapproved_block = firmware_config_pins.check_firmware_config_pins(
+                boxster_firmware_pins_test.FakeInputApi(
+                    repo_root,
+                    ("brya/aviko.txtpb",),
+                    {"Force-Bad-Firmware": ["Not enough"]},
+                    is_committing=True,
+                ),
+                boxster_firmware_pins_test.FakeOutputApi(),
+            )
+            self.assertEqual(unapproved_block[0][0], "ERROR")
+
+            mock_check_label.return_value = (
+                bad_firmware_gerrit.OverrideLabelCheck(approved=True)
+            )
+            approved_block = firmware_config_pins.check_firmware_config_pins(
+                boxster_firmware_pins_test.FakeInputApi(
+                    repo_root, ("brya/aviko.txtpb",), is_committing=True
+                ),
+                boxster_firmware_pins_test.FakeOutputApi(),
+            )
+            self.assertEqual(approved_block[0][0], "WARN")
 
     @mock.patch.object(
         bad_firmware_spanner, "query_bad_firmware_records", autospec=True

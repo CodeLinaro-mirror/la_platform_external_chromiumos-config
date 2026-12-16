@@ -62,7 +62,9 @@ def check_firmware_config_pins(input_api: Any, output_api: Any) -> list[Any]:
         bad_firmware_eval.evaluate_bcs_pins(
             changed_slots,
             force=bad_firmware_eval.has_commit_footer(
-                input_api, bad_firmware_eval.FORCE_BCS_PIN_FOOTER
+                input_api,
+                bad_firmware_eval.FORCE_BCS_PIN_FOOTER,
+                repo_root=repo_root,
             ),
         ),
     )
@@ -82,15 +84,8 @@ def check_firmware_config_pins(input_api: Any, output_api: Any) -> list[Any]:
         return results
 
     results.extend(
-        bad_firmware_eval.format_outcome_results(
-            output_api,
-            bad_firmware_eval.evaluate_pinned_slots(
-                changed_slots,
-                bad_records,
-                force=bad_firmware_eval.has_force_bad_firmware_footer(
-                    input_api
-                ),
-            ),
+        bad_firmware_eval.evaluate_pins_with_overrides(
+            input_api, output_api, repo_root, changed_slots, bad_records
         )
     )
     return results
