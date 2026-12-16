@@ -3083,9 +3083,11 @@ type EventCaptureSummary struct {
 	// InfoFrame, CEC, and DP SDP events). Enabling info_frame_events produces
 	// ~300+/s on steady-state HDMI and will dominate this count.
 	OtherEvents uint32 `protobuf:"varint,8,opt,name=other_events,json=otherEvents,proto3" json:"other_events,omitempty"`
-	// Short human-readable briefs for the first 20 HPD, DP MSA change, DP VB-ID
-	// change, or DP link pattern events in drained buffer order (not the
-	// latest), formatted via TSIEventParser with a "type=<n>" fallback.
+	// Short human-readable briefs for up to 20 notable events in drained buffer
+	// order (not the latest), formatted via TSIEventParser with a "type=<n>"
+	// fallback. HPD, DP MSA change, DP VB-ID change, and DP link pattern events
+	// take priority; HDMI I2C events (the first message line for I2C plain-text
+	// packets) fill any remaining slots.
 	NotableEventBriefs []string `protobuf:"bytes,9,rep,name=notable_event_briefs,json=notableEventBriefs,proto3" json:"notable_event_briefs,omitempty"`
 }
 
