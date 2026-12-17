@@ -21729,6 +21729,10 @@
                     {
                       "name": "VIDEO_TESTER",
                       "number": 13
+                    },
+                    {
+                      "name": "LIGHTBAR",
+                      "number": 14
                     }
                   ]
                 }
