@@ -31854,6 +31854,10 @@
                 {
                   "name": "STATUS_KNOWN_BAD_FIRMWARE",
                   "number": 31
+                },
+                {
+                  "name": "STATUS_FIRMWARE_NOT_FOUND",
+                  "number": 32
                 }
               ]
             }

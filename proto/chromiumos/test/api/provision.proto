@@ -153,6 +153,10 @@ message InstallResponse {
     // The request is rejected before anything is flashed, so the DUT is
     // unchanged.
     STATUS_KNOWN_BAD_FIRMWARE = 31;
+    // Requested firmware artifact does not exist, or the firmware archive has
+    // no image for the DUT's model (e.g., GCS object not found). Distinct from
+    // transient download/network failures (STATUS_DOWNLOADING_FIRMWARE_FAILED).
+    STATUS_FIRMWARE_NOT_FOUND = 32;
   }
   Status status = 1;
 
